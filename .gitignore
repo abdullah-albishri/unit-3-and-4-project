@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Diwan project ---
+media/
+staticfiles/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
