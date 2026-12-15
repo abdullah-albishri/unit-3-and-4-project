@@ -8,7 +8,7 @@ Final project for the Python Web Development bootcamp (Django SaaS).
 
 ## Team
 
-| Name | Contribution |
+| Name | name|
 |---|---|
 | Abdullah Alharbi | Saleh Alshegeha
 
