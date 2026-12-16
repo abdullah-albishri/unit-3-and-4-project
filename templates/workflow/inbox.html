@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}الطلبات الواردة{% endblock %}{% block content %}
+<header class="page-head"><h1>الطلبات الواردة</h1></header>
+{% include "partials/request_filters.html" %}<div class="list">{% for r in requests %}{% include "partials/request_item.html" with r=r show_owner=True %}{% empty %}<div class="empty"><p>ما فيه طلبات تنتظرك. شغل مرتب!</p></div>{% endfor %}</div>
+{% endblock %}

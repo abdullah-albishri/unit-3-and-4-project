@@ -9,6 +9,9 @@ admin.site.site_title = "ديوان"
 urlpatterns = [
     path("admin/", admin.site.urls),
     # Partner's apps go here, above accounts
+    path("app/", include("workflow.urls")),
+    path("announcements/", include("announcements.urls")),
+    path("chat/", include("chat.urls")),
     # accounts has the "" landing page, so it stays LAST
     path("", include("accounts.urls")),
 ]
