@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}سجّل شركتك{% endblock %}
+
+{% block auth %}
+  <div class="card">
+    <h1>سجّل شركتك</h1>
+    <p class="muted">بتكون أنت مدير الشركة. الباقة المجانية تكفي 5 موظفين.</p>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.company_name %}
+      {% include "partials/field.html" with field=form.full_name %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.password %}
+      {% include "partials/field.html" with field=form.password2 %}
+      <button type="submit" class="btn">إنشاء الشركة</button>
+    </form>
+  </div>
+
+  <p class="muted small" style="text-align: center;">
+    عندك حساب؟ <a href="{% url 'accounts:login' %}">سجّل دخول</a>
+  </p>
+{% endblock %}

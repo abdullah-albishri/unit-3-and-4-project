@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}بدون شركة{% endblock %}
+
+{% block auth %}
+  <div class="card">
+    <h1>حسابك غير مرتبط بأي شركة</h1>
+    <p class="muted">
+      دخلت بحساب ما ينتمي لأي شركة في ديوان. لو أنت موظف، افتح رابط الدعوة اللي أرسله
+      لك مديرك. ولو تبي تسجّل شركة جديدة، اخرج وسجّلها بإيميل ثاني.
+    </p>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn secondary">خروج</button>
+    </form>
+  </div>
+{% endblock %}
