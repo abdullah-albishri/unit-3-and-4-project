@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Shared confirmation page. The view passes: title, message, cancel_url #}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <form method="post" class="inline">
+      {% csrf_token %}
+      <button type="submit" class="btn danger">نعم، متأكد</button>
+      <a class="btn secondary" href="{{ cancel_url }}">تراجع</a>
+    </form>
+  </div>
+{% endblock %}

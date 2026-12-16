@@ -1,0 +1,26 @@
+{# One form field with its label, help text and errors. #}
+{# Usage: {% include "partials/field.html" with field=form.x %} #}
+<div class="field{% if field.errors %} has-error{% endif %}">
+  {% if field.widget_type == "checkbox" %}
+    {# Checkbox: the box comes before its text, inside the label #}
+    <label class="inline" for="{{ field.id_for_label }}">
+      {{ field }}
+      {{ field.label }}
+      {% if not field.field.required %}<span class="muted small">(اختياري)</span>{% endif %}
+    </label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">
+      {{ field.label }}
+      {% if not field.field.required %}<span class="muted small">(اختياري)</span>{% endif %}
+    </label>
+    {{ field }}
+  {% endif %}
+
+  {% if field.help_text %}
+    <span class="help">{{ field.help_text|safe }}</span>
+  {% endif %}
+
+  {% for error in field.errors %}
+    <p class="error">{{ error }}</p>
+  {% endfor %}
+</div>

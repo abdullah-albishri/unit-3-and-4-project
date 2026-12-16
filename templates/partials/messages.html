@@ -1,0 +1,8 @@
+{# Flash messages from django.contrib.messages (success, error, ...) #}
+{% if messages %}
+  <ul class="messages" role="status" aria-live="polite">
+    {% for message in messages %}
+      <li class="msg {{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

@@ -1,0 +1,4 @@
+{# Errors that belong to the whole form, not one field (e.g. "dates overlap") #}
+{% for error in form.non_field_errors %}
+  <div class="msg error" role="alert">{{ error }}</div>
+{% endfor %}
