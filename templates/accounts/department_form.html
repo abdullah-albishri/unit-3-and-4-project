@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{% if department %}تعديل {{ department.name }}{% else %}قسم جديد{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>{% if department %}تعديل قسم {{ department.name }}{% else %}قسم جديد{% endif %}</h1>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.manager %}
+      <div class="inline">
+        <button type="submit" class="btn">حفظ</button>
+        <a class="btn secondary" href="{% url 'accounts:team' %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

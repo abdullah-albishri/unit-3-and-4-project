@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}تعديل {{ employee.display_name }}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <div class="inline">
+      <span class="avatar">{{ employee.initial }}</span>
+      <div>
+        <h1>تعديل {{ employee.display_name }}</h1>
+        <p class="muted small" dir="ltr">{{ employee.user.email }}</p>
+      </div>
+    </div>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.role %}
+      {% include "partials/field.html" with field=form.department %}
+      {% include "partials/field.html" with field=form.job_title %}
+      {% include "partials/field.html" with field=form.leave_balance %}
+      <div class="inline">
+        <button type="submit" class="btn">حفظ</button>
+        <a class="btn secondary" href="{% url 'accounts:team' %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -10,7 +10,16 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("register/", views.register, name="register"),
     path("no-company/", views.no_company, name="no_company"),
-    # TEMPORARY placeholders: base.html links to these, real pages come later
-    path("team/", views.coming_soon, name="team"),
+    path("join/<uuid:token>/", views.join, name="join"),
+    # Team page: invitations, employees and departments
+    path("team/", views.team, name="team"),
+    path("team/invite/", views.invite, name="invite"),
+    path("team/invite/<int:pk>/resend/", views.resend_invitation, name="resend_invitation"),
+    path("team/invite/<int:pk>/cancel/", views.cancel_invitation, name="cancel_invitation"),
+    path("team/employee/<int:pk>/", views.edit_employee, name="edit_employee"),
+    path("team/departments/new/", views.department_create, name="department_create"),
+    path("team/departments/<int:pk>/", views.department_edit, name="department_edit"),
+    path("team/departments/<int:pk>/delete/", views.department_delete, name="department_delete"),
+    # TEMPORARY placeholder: base.html links to it, the real page comes later
     path("billing/", views.coming_soon, name="billing"),
 ]
