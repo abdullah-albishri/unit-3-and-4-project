@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Temporary page for links whose real page is not built yet #}
+
+{% block title %}قيد البناء{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>هذي الصفحة قيد البناء</h1>
+    <p class="muted">نشتغل عليها الحين، وبتكون جاهزة قريب.</p>
+    <a class="btn secondary" href="{% url 'workflow:dashboard' %}">رجوع للرئيسية</a>
+  </div>
+{% endblock %}

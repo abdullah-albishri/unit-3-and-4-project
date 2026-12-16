@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}تسجيل الدخول{% endblock %}
+
+{% block auth %}
+  <div class="card">
+    <h1>تسجيل الدخول</h1>
+    <p class="muted">ادخل بإيميلك وكلمة المرور.</p>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {# Keep ?next= so the user returns to the page they wanted #}
+      {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.password %}
+      <button type="submit" class="btn">دخول</button>
+    </form>
+  </div>
+
+  <p class="muted small" style="text-align: center;">
+    موظف جديد؟ ادخل من رابط الدعوة اللي أرسله مديرك.<br>
+    عندك شركة؟ <a href="{% url 'accounts:register' %}">سجّل شركتك</a>
+  </p>
+{% endblock %}

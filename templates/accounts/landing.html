@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}طلبات فريقك في مكان واحد{% endblock %}
+
+{# Replace the whole public area (not just the auth card) with the landing page #}
+{% block public %}
+  <div class="shell">
+    <div class="stack">
+      <h1>طلبات فريقك في مكان واحد، بدل إيميلات تضيع</h1>
+      <p class="muted">
+        ديوان يخلّي موظفينك يرسلون طلبات الإجازة وبلاغات التقنية وطلبات الشهادات لمديرهم
+        والموارد البشرية وقسم IT، ويتابعونها ويتناقشون فيها في مكان واحد.
+      </p>
+
+      <div class="inline">
+        <a class="btn" href="{% url 'accounts:register' %}">سجّل شركتك مجاناً</a>
+        <a class="btn secondary" href="{% url 'accounts:login' %}">عندي حساب</a>
+      </div>
+
+      <div class="grid">
+        <div class="card tight">
+          <h2>طلبات الإجازة</h2>
+          <p class="muted">من الموظف للمدير ثم الموارد البشرية، والرصيد ينخصم تلقائياً.</p>
+        </div>
+        <div class="card tight">
+          <h2>بلاغات IT</h2>
+          <p class="muted">كل مشكلة لها مسؤول وحالة واضحة لين تنحل.</p>
+        </div>
+        <div class="card tight">
+          <h2>اكتب مشكلتك</h2>
+          <p class="muted">اكتبها بكلامك، والذكاء الاصطناعي يحدد نوع الطلب والقسم.</p>
+        </div>
+        <div class="card tight">
+          <h2>محادثات الفريق</h2>
+          <p class="muted">رسائل مباشرة بين موظفي الشركة، بدون واتساب.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
