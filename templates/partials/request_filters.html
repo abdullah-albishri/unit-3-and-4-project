@@ -1,0 +1,7 @@
+<form class="filters" method="get">
+  <div class="field"><label for="id_q">بحث</label><input id="id_q" type="search" name="q" value="{{ filter_form.q.value|default:'' }}" placeholder="عنوان الطلب"></div>
+  <div class="field"><label for="id_status">الحالة</label><select id="id_status" name="status">{% for value, label in filter_form.status.field.choices %}<option value="{{ value }}"{% if filter_form.status.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="id_type">النوع</label><select id="id_type" name="type">{% for value, label in filter_form.type.field.choices %}<option value="{{ value }}"{% if filter_form.type.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <button class="btn sm" type="submit">تطبيق</button>
+  {% if request.GET.q or request.GET.status or request.GET.type %}<a class="btn secondary sm" href="{{ request.path }}">مسح</a>{% endif %}
+</form>

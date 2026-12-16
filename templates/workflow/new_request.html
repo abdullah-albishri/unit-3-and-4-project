@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}طلب جديد{% endblock %}{% block content %}
+<section class="card accent"><h1>اكتب مشكلتك ونرتبها لك</h1><p>صف طلبك بكلماتك وسنساعدك في توجيهه.</p><a class="btn secondary" href="{% url 'workflow:new_smart' %}">ابدأ بالوصف</a></section>
+<div class="grid"><a class="tile" href="{% url 'workflow:new_leave' %}"><strong>طلب إجازة</strong><span class="muted small">اختر نوع الإجازة وتواريخها.</span></a><a class="tile" href="{% url 'workflow:new_it' %}"><strong>بلاغ تقني</strong><span class="muted small">أبلغ عن جهاز أو حساب يحتاج مساعدة.</span></a><a class="tile" href="{% url 'workflow:new_certificate' %}"><strong>طلب شهادة</strong><span class="muted small">اطلب شهادة من الموارد البشرية.</span></a></div>
+{% endblock %}

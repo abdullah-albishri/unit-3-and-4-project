@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}الرئيسية{% endblock %}
+{% block content %}
+<section class="page-head"><div class="stack"><h1>أهلاً {{ employee.display_name }} 👋</h1><p class="muted">تابع طلباتك وتواصل مع فريقك من مكان واحد.</p></div><a class="btn" href="{% url 'workflow:new_request' %}">اكتب مشكلتك</a></section>
+<div class="grid">
+  <a class="tile" href="{% url 'workflow:new_leave' %}"><strong>طلب إجازة</strong><span class="muted small">قدّم طلب إجازة للفريق.</span></a>
+  <a class="tile" href="{% url 'workflow:new_it' %}"><strong>بلاغ تقني</strong><span class="muted small">أخبر فريق التقنية عن مشكلة.</span></a>
+  <a class="tile" href="{% url 'workflow:new_certificate' %}"><strong>شهادة</strong><span class="muted small">اطلب شهادة من الموارد البشرية.</span></a>
+</div>
+<section class="card accent"><div class="card-head"><h2>رصيد إجازاتك</h2><span class="big-number">{{ employee.leave_balance }}</span></div><p>أيام محجوزة بانتظار الموافقة: {{ reserved_days }}</p></section>
+{% if queue is not None %}<section class="card"><div class="card-head"><h2>بانتظارك</h2><span class="badge info">{{ queue_count }}</span></div>{% for r in queue %}{% include "partials/request_item.html" with r=r show_owner=True %}{% empty %}<div class="empty"><p>ما عندك طلبات تنتظر الإجراء.</p></div>{% endfor %}{% if queue_count > 5 %}<a class="btn secondary sm" href="{% url 'workflow:inbox' %}">عرض كل الطلبات</a>{% endif %}</section>{% endif %}
+<div class="row"><section class="card grow"><div class="card-head"><h2>طلباتي المفتوحة</h2><a class="btn secondary sm" href="{% url 'workflow:my_requests' %}">كل طلباتي</a></div>{% for r in my_open_requests %}{% include "partials/request_item.html" with r=r %}{% empty %}<div class="empty"><p>ما عندك طلبات مفتوحة.</p><a class="btn soft sm" href="{% url 'workflow:new_request' %}">ارفع طلب جديد</a></div>{% endfor %}</section>
+{% if team_on_leave is not None %}<aside class="card side"><h2>إجازات هذا الأسبوع</h2>{% for leave in team_on_leave %}<p>{{ leave.request.created_by.get_full_name|default:leave.request.created_by.username }} · {{ leave.start_date }} – {{ leave.end_date }}</p>{% empty %}<div class="empty"><p>ما فيه إجازات هذا الأسبوع.</p></div>{% endfor %}</aside>{% endif %}</div>
+{% endblock %}

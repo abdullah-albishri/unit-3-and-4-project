@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     # Partner's apps are added here in his pull request: "workflow", "announcements", "chat"
     "workflow",
     "chat",
+    "announcements",
 ]
 
 MIDDLEWARE = [
