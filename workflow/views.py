@@ -1,16 +1,20 @@
 from datetime import timedelta
+from pathlib import Path
 
 from django.contrib import messages
-from django.db.models import Case, IntegerField, Q, Sum, When
-from django.http import Http404
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Case, IntegerField, Q, When
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from accounts.decorators import employee_required
 from accounts.models import Employee
 from accounts.utils import company_of, employee_of
-from .forms import apply_filters
-from .models import LeaveDetails, Request
+from .forms import ActionForm, CertificateForm, CommentForm, ITRequestForm, LeaveForm, apply_filters
+from .models import Comment, LeaveDetails, Request
 
 
 def company_requests(request):
@@ -101,3 +105,170 @@ def new_request(request):
 @employee_required
 def coming_soon(request):
     return render(request, "coming_soon.html")
+
+
+def create_request(user, type_, title, description="", priority="normal", attachment=None):
+    employee = Employee.objects.select_related("department").get(user=user)
+    status = Request.initial_status(type_, employee)
+    assignee = None
+    if status == Request.Status.PENDING_MANAGER:
+        assignee = Request.approving_manager_for(employee)
+        if assignee is None:
+            status = Request.Status.PENDING_HR
+    return Request.objects.create(company=employee.company, created_by=user, type=type_, title=title,
+                                  description=description, priority=priority, attachment=attachment,
+                                  status=status, current_assignee=assignee)
+
+
+@employee_required
+def new_leave(request):
+    employee = employee_of(request)
+    initial = {"description": request.session.pop("smart_text", "")}
+    form = LeaveForm(request.POST or None, user=request.user, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        days = (data["end_date"] - data["start_date"]).days + 1
+        title = f"إجازة {dict(LeaveDetails.LeaveType.choices)[data['leave_type']]} · {days} أيام ({data['start_date']:%d/%m} – {data['end_date']:%d/%m})"
+        with transaction.atomic():
+            req = create_request(request.user, Request.Type.LEAVE, title, data["description"])
+            LeaveDetails.objects.create(request=req, start_date=data["start_date"], end_date=data["end_date"], leave_type=data["leave_type"])
+        messages.success(request, f"أُرسل طلب الإجازة. حالته الحين: {req.get_status_display()}")
+        return redirect(req.get_absolute_url())
+    return render(request, "workflow/leave_form.html", {"form": form, "employee": employee})
+
+
+@employee_required
+def new_it(request):
+    form = ITRequestForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        req = create_request(request.user, Request.Type.IT, data["title"], data["description"], data["priority"], data.get("attachment"))
+        messages.success(request, "أُرسل البلاغ لفريق تقنية المعلومات.")
+        return redirect(req.get_absolute_url())
+    return render(request, "workflow/it_form.html", {"form": form})
+
+
+@employee_required
+def new_certificate(request):
+    form = CertificateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        req = create_request(request.user, Request.Type.CERTIFICATE, form.title(), form.cleaned_data["description"])
+        messages.success(request, "أُرسل طلب الشهادة للموارد البشرية.")
+        return redirect(req.get_absolute_url())
+    return render(request, "workflow/certificate_form.html", {"form": form})
+
+
+@employee_required
+def request_detail(request, pk):
+    req = get_visible_request(request, pk)
+    overlaps = req.leave.team_overlaps() if req.type == Request.Type.LEAVE and req.status == Request.Status.PENDING_MANAGER else None
+    return render(request, "workflow/request_detail.html", {
+        "req": req, "comments": req.comments.select_related("author").all(), "history": req.history.select_related("changed_by").all(),
+        "actions": req.available_actions(request.user), "comment_form": CommentForm(), "can_edit": req.can_edit(request.user),
+        "team_overlaps": overlaps, "action_form": ActionForm(),
+    })
+
+
+@employee_required
+@require_POST
+def add_comment(request, pk):
+    req = get_visible_request(request, pk)
+    if not req.is_open():
+        messages.error(request, "الطلب منتهي، ما ينفع تعليقات جديدة.")
+    else:
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            Comment.objects.create(request=req, author=request.user, text=form.cleaned_data["text"])
+            req.employee_replied(request.user)
+            messages.success(request, "أُضيف تعليقك.")
+        else:
+            messages.error(request, "التعليق فاضي.")
+    return redirect("workflow:request_detail", pk=pk)
+
+
+@employee_required
+@require_POST
+def perform_action(request, pk):
+    req = get_visible_request(request, pk)
+    form = ActionForm(request.POST, request.FILES)
+    if form.is_valid():
+        action = form.cleaned_data["action"]
+        try:
+            req.perform(action, request.user, form.cleaned_data["note"], form.cleaned_data.get("file"))
+            messages.success(request, f"تم: {req.ACTION_LABELS.get(action, action)}. الحالة الحين: {req.get_status_display()}")
+        except ValidationError as error:
+            for message in error.messages:
+                messages.error(request, message)
+    else:
+        messages.error(request, "تحقق من البيانات المرسلة.")
+    return redirect("workflow:request_detail", pk=pk)
+
+
+def get_editable_request(request, pk):
+    req = get_visible_request(request, pk)
+    if not req.can_edit(request.user):
+        messages.error(request, "ما تقدر تعدّل الطلب بعد ما بدأ أحد يشتغل عليه.")
+        return None
+    return req
+
+
+@employee_required
+def edit_request(request, pk):
+    req = get_editable_request(request, pk)
+    if req is None:
+        return redirect("workflow:request_detail", pk=pk)
+    if req.type == Request.Type.LEAVE:
+        leave = req.leave
+        initial = {"leave_type": leave.leave_type, "start_date": leave.start_date, "end_date": leave.end_date, "description": req.description}
+        form = LeaveForm(request.POST or None, user=request.user, exclude_request_id=req.pk, initial=initial)
+    elif req.type == Request.Type.IT:
+        form = ITRequestForm(request.POST or None, request.FILES or None, instance=req)
+    else:
+        kind, _, addressed = req.title.partition(" — ")
+        form = CertificateForm(request.POST or None, initial={"kind": kind, "addressed_to": addressed or "إلى من يهمه الأمر", "description": req.description})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            if req.type == Request.Type.LEAVE:
+                data = form.cleaned_data
+                leave = req.leave
+                leave.start_date, leave.end_date, leave.leave_type = data["start_date"], data["end_date"], data["leave_type"]
+                leave.save()
+                req.description = data["description"]
+                req.title = f"إجازة {leave.get_leave_type_display()} · {leave.days()} أيام ({leave.start_date:%d/%m} – {leave.end_date:%d/%m})"
+                req.save()
+            elif req.type == Request.Type.IT:
+                updated = form.save(commit=False)
+                req.title, req.description, req.priority = updated.title, updated.description, updated.priority
+                if updated.attachment:
+                    req.attachment = updated.attachment
+                req.save()
+            else:
+                req.title, req.description = form.title(), form.cleaned_data["description"]
+                req.save()
+        messages.success(request, "حُفظ التعديل.")
+        return redirect(req.get_absolute_url())
+    return render(request, "workflow/request_edit.html", {"form": form, "req": req})
+
+
+@employee_required
+def delete_request(request, pk):
+    req = get_editable_request(request, pk)
+    if req is None:
+        return redirect("workflow:request_detail", pk=pk)
+    if request.method == "POST":
+        req.delete()
+        messages.success(request, "حُذف الطلب.")
+        return redirect("workflow:my_requests")
+    return render(request, "confirm_delete.html", {"title": "حذف الطلب", "message": f"هل أنت متأكد من حذف «{req.title}»؟", "cancel_url": req.get_absolute_url()})
+
+
+@employee_required
+def download_file(request, pk):
+    req = get_visible_request(request, pk)
+    if not req.attachment:
+        raise Http404
+    try:
+        req.attachment.open("rb")
+    except (FileNotFoundError, OSError, ValueError):
+        raise Http404
+    return FileResponse(req.attachment, as_attachment=True, filename=Path(req.attachment.name).name)

@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}تعديل الطلب{% endblock %}{% block content %}
+<section class="narrow card"><h1>تعديل الطلب</h1><form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{% include "partials/form_errors.html" %}{% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}<div class="inline"><button class="btn" type="submit">حفظ التعديل</button><a class="btn secondary" href="{{ req.get_absolute_url }}">إلغاء</a></div></form></section>{% endblock %}

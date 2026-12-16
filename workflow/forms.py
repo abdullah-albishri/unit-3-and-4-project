@@ -1,6 +1,12 @@
-from django import forms
+from datetime import date
 
-from .models import Request
+from django import forms
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from accounts.models import Employee
+
+from .models import LeaveDetails, Request
 
 
 class RequestFilterForm(forms.Form):
@@ -22,3 +28,93 @@ def apply_filters(request, queryset):
         if data["type"]:
             queryset = queryset.filter(type=data["type"])
     return queryset, form
+
+
+class LeaveForm(forms.Form):
+    leave_type = forms.ChoiceField(label="نوع الإجازة", choices=LeaveDetails.LeaveType.choices)
+    start_date = forms.DateField(label="من", widget=forms.DateInput(attrs={"type": "date"}))
+    end_date = forms.DateField(label="إلى", widget=forms.DateInput(attrs={"type": "date"}))
+    description = forms.CharField(label="ملاحظة لمديرك", required=False, widget=forms.Textarea)
+
+    def __init__(self, *args, user, exclude_request_id=None, **kwargs):
+        self.user = user
+        self.exclude_request_id = exclude_request_id
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start_date"), data.get("end_date")
+        if not start or not end:
+            return data
+        if end < start:
+            self.add_error("end_date", "تاريخ النهاية يجب أن يكون بعد البداية.")
+            return data
+        if start < timezone.localdate():
+            self.add_error("start_date", "ما ينفع تطلب إجازة بتاريخ فات.")
+            return data
+        overlaps = LeaveDetails.active_overlaps(self.user, start, end, self.exclude_request_id)
+        if overlaps.exists():
+            other = overlaps.first()
+            self.add_error("start_date", f"عندك إجازة ثانية من {other.start_date:%d/%m} إلى {other.end_date:%d/%m} تتداخل مع هالتواريخ.")
+        leave_type = data.get("leave_type")
+        if leave_type == LeaveDetails.LeaveType.ANNUAL:
+            employee = Employee.objects.get(user=self.user)
+            days = (end - start).days + 1
+            pending = LeaveDetails.objects.filter(
+                request__created_by=self.user,
+                request__status__in=[Request.Status.PENDING_MANAGER, Request.Status.PENDING_HR],
+                leave_type=LeaveDetails.LeaveType.ANNUAL,
+            ).exclude(request_id=self.exclude_request_id)
+            reserved = sum(item.days() for item in pending)
+            available = employee.leave_balance - reserved
+            if days > available:
+                self.add_error("end_date", f"طلبت {days} أيام، والمتاح لك {available} يوم (رصيدك {employee.leave_balance}، منها {reserved} محجوزة لطلبات معلّقة).")
+        return data
+
+
+class ITRequestForm(forms.ModelForm):
+    title = forms.CharField(label="وش المشكلة باختصار؟", max_length=150)
+    description = forms.CharField(label="التفاصيل", required=False, widget=forms.Textarea)
+    priority = forms.ChoiceField(label="الأولوية", choices=Request.Priority.choices)
+    attachment = forms.FileField(label="صورة أو ملف (اختياري)", required=False)
+
+    class Meta:
+        model = Request
+        fields = ["title", "description", "priority", "attachment"]
+
+    def clean_attachment(self):
+        file = self.cleaned_data.get("attachment")
+        if file and file.size > getattr(settings, "MAX_UPLOAD_SIZE", 5 * 1024 * 1024):
+            raise ValidationError("حجم الملف أكبر من 5 ميجا.")
+        return file
+
+
+class CertificateForm(forms.Form):
+    kind = forms.ChoiceField(label="نوع الشهادة", choices=[("تعريف بالراتب", "تعريف بالراتب"), ("تعريف بدون راتب", "تعريف بدون راتب"), ("شهادة خبرة", "شهادة خبرة")])
+    addressed_to = forms.CharField(label="موجهة إلى", initial="إلى من يهمه الأمر", max_length=150)
+    description = forms.CharField(label="ملاحظات", required=False, widget=forms.Textarea)
+
+    def title(self):
+        return f"{self.cleaned_data['kind']} — {self.cleaned_data['addressed_to']}"
+
+
+class CommentForm(forms.Form):
+    text = forms.CharField(label="اكتب تعليقك", widget=forms.Textarea)
+
+    def clean_text(self):
+        text = self.cleaned_data["text"].strip()
+        if not text:
+            raise ValidationError("التعليق فاضي.")
+        return text
+
+
+class ActionForm(forms.Form):
+    action = forms.CharField(widget=forms.HiddenInput)
+    note = forms.CharField(label="ملاحظة", required=False, widget=forms.Textarea)
+    file = forms.FileField(label="ملف الشهادة", required=False)
+
+    def clean_file(self):
+        file = self.cleaned_data.get("file")
+        if file and file.size > getattr(settings, "MAX_UPLOAD_SIZE", 5 * 1024 * 1024):
+            raise ValidationError("حجم الملف أكبر من 5 ميجا.")
+        return file
