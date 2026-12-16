@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}الفريق{% endblock %}
+
+{% block content %}
+  {# ---------- Page head: company name, seats, new department ---------- #}
+  <div class="page-head">
+    <div>
+      <h1>فريق {{ company.name }}</h1>
+      <p class="muted">
+        {{ seats_used }} من {{ seat_limit }} مقاعد مستخدمة
+        {% if not company.has_active_subscription %} · الباقة المجانية{% endif %}
+      </p>
+    </div>
+    {% if can_manage %}
+      <a class="btn" href="{% url 'accounts:department_create' %}">قسم جديد</a>
+    {% endif %}
+  </div>
+
+  {% if can_invite %}
+    {# ---------- Invite a new employee ---------- #}
+    <section class="card">
+      <div class="card-head">
+        <h2>دعوة موظف</h2>
+      </div>
+      <form method="post" action="{% url 'accounts:invite' %}" class="form" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_errors.html" with form=invite_form %}
+        <div class="form-row">
+          {% include "partials/field.html" with field=invite_form.email %}
+          {% include "partials/field.html" with field=invite_form.role %}
+          {% include "partials/field.html" with field=invite_form.department %}
+        </div>
+        <div>
+          <button type="submit" class="btn">إرسال الدعوة</button>
+        </div>
+      </form>
+    </section>
+
+    {# ---------- Pending invitations ---------- #}
+    <section class="card">
+      <div class="card-head">
+        <h2>دعوات معلّقة</h2>
+        {% if invitations %}<span class="count">{{ invitations|length }}</span>{% endif %}
+      </div>
+
+      {% if invitations %}
+        <ul class="list">
+          {% for inv in invitations %}
+            {% url 'accounts:join' inv.token as join_path %}
+            <li class="stack">
+              <div class="req-top">
+                <div class="inline">
+                  <strong dir="ltr">{{ inv.email }}</strong>
+                  <span class="badge info">{{ inv.get_role_display }}</span>
+                  <span class="muted small">{{ inv.department.name|default:"بدون قسم" }}</span>
+                </div>
+                <div class="inline">
+                  <button type="button" class="btn soft sm" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ join_path }}">نسخ الرابط</button>
+                  <form method="post" action="{% url 'accounts:resend_invitation' inv.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn ghost sm">إعادة الإرسال</button>
+                  </form>
+                  <a class="btn ghost sm" href="{% url 'accounts:cancel_invitation' inv.pk %}">إلغاء</a>
+                </div>
+              </div>
+              <pre class="code-box">{{ request.scheme }}://{{ request.get_host }}{{ join_path }}</pre>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty">ما فيه دعوات معلّقة. أي دعوة ترسلها تظهر هنا لين يقبلها صاحبها.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {# ---------- Departments ---------- #}
+  <section class="card">
+    <div class="card-head">
+      <h2>الأقسام</h2>
+    </div>
+
+    {% if departments %}
+      <div class="grid">
+        {% for dept in departments %}
+          <div class="card tight">
+            <strong>{{ dept.name }}</strong>
+            <span class="muted small">
+              {{ dept.size }} موظف ·
+              المدير: {% if dept.manager %}{{ dept.manager.get_full_name|default:dept.manager.email }}{% else %}بدون مدير{% endif %}
+            </span>
+            {% if can_manage %}
+              <div class="inline">
+                <a class="btn ghost sm" href="{% url 'accounts:department_edit' dept.pk %}">تعديل</a>
+                <a class="btn ghost sm" href="{% url 'accounts:department_delete' dept.pk %}">حذف</a>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        ما فيه أقسام للحين.
+        {% if can_manage %}<a class="btn soft sm" href="{% url 'accounts:department_create' %}">أضف أول قسم</a>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {# ---------- Employees ---------- #}
+  <section class="card">
+    <div class="card-head">
+      <h2>الموظفون</h2>
+      <form method="get" class="inline">
+        <label for="role-filter" class="sr-only">فلترة حسب الدور</label>
+        <select id="role-filter" name="role" onchange="this.form.submit()">
+          <option value="">كل الأدوار</option>
+          {% for value, label in role_choices %}
+            <option value="{{ value }}"{% if value == current_role %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn secondary sm">عرض</button></noscript>
+      </form>
+    </div>
+
+    {% if employees %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">الموظف</th>
+              <th scope="col">الدور</th>
+              <th scope="col">القسم</th>
+              <th scope="col">رصيد الإجازات</th>
+              {% if can_manage %}<th scope="col"><span class="sr-only">إجراءات</span></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in employees %}
+              <tr>
+                <td>
+                  <div class="inline">
+                    <span class="avatar sm">{{ emp.initial }}</span>
+                    <div>
+                      <strong>{{ emp.display_name }}</strong>
+                      <div class="muted small" dir="ltr">{{ emp.user.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ emp.get_role_display }}</td>
+                <td>{{ emp.department.name|default:"بدون قسم" }}</td>
+                <td>{{ emp.leave_balance }} يوم</td>
+                {% if can_manage %}
+                  <td><a class="btn ghost sm" href="{% url 'accounts:edit_employee' emp.pk %}">تعديل</a></td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">ما فيه موظفين بهذا الدور.</div>
+    {% endif %}
+  </section>
+{% endblock %}
