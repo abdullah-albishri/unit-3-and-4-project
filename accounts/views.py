@@ -450,29 +450,40 @@ def payment_callback(request):
     company = company_of(request)
     moyasar_id = (request.GET.get("id") or "").strip()[:100]
 
-    # Which of OUR payments is this? Take it from the SESSION, never from the URL:
-    # otherwise someone could reuse one paid Moyasar transaction (or a cheap one)
-    # with a different order of theirs.
+    # Verify with Moyasar before recovering the local payment. The callback URL's
+    # status and metadata are user-controlled until confirmed by Moyasar's API.
+    if not moyasar_id:
+        messages.error(request, "ما لقينا رقم عملية الدفع. ابدأ الاشتراك من جديد.")
+        return redirect("accounts:billing")
+
+    data = fetch_moyasar_payment(moyasar_id)
+    if data is None:
+        messages.error(request, "تعذر التحقق من الدفع مع Moyasar. حاول مرة ثانية.")
+        return redirect("accounts:billing")
+
+    # Normally the session identifies our pending payment. If the browser session
+    # expired while Moyasar was open, recover it from metadata returned by the
+    # authenticated Moyasar API, scoped to this company and still-pending orders.
     payment = Payment.objects.select_related("plan").filter(
         pk=request.session.get("payment_id"),
         company=company,
         status=Payment.Status.PENDING,
     ).first()
 
-    if payment is None or not moyasar_id:
-        messages.error(request, "ما لقينا عملية دفع معلّقة. ابدأ الاشتراك من جديد.")
+    metadata = data.get("metadata") or {}
+    metadata_payment_id = metadata.get("payment_id")
+    if payment is None and str(metadata_payment_id or "").isdigit():
+        payment = Payment.objects.select_related("plan").filter(
+            pk=int(metadata_payment_id), company=company, status=Payment.Status.PENDING
+        ).first()
+
+    if payment is None or (metadata_payment_id is not None and str(metadata_payment_id) != str(payment.pk)):
+        messages.error(request, "ما لقينا عملية الدفع المعلّقة المطابقة لهذا الحساب.")
         return redirect("accounts:billing")
 
     if Payment.objects.filter(moyasar_id=moyasar_id).exists():
         request.session.pop("payment_id", None)
         messages.error(request, "هذي العملية مستخدمة من قبل.")
-        return redirect("accounts:billing")
-
-    # Never trust the ?status= in the URL: anyone can type it. Ask Moyasar directly.
-    data = fetch_moyasar_payment(moyasar_id)
-    if data is None:
-        # Keep payment_id in the session so the user can retry the same link
-        messages.error(request, "تعذر التحقق من الدفع مع Moyasar. حاول مرة ثانية.")
         return redirect("accounts:billing")
 
     is_paid = (
