@@ -120,7 +120,12 @@ img, video { block-size: auto; }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 24px;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  padding-block: 14px;
+  /* Same edges as .shell: 24px, or centered at 1320px on wide screens */
+  padding-inline: max(24px, calc((100% - 1320px) / 2 + 24px));
   background: var(--surface);
   border-block-end: 1px solid var(--border);
 }
@@ -185,30 +190,34 @@ img, video { block-size: auto; }
 
 /* 4. Page layout and reusable flex/grid arrangements. */
 .shell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
   max-inline-size: 1320px;
   margin-inline: auto;
-  padding: 24px;
+  padding: 28px 24px 56px;
 }
 
 .sidenav {
+  position: sticky;
+  inset-block-start: 96px; /* below the sticky top bar */
   display: flex;
   flex-direction: column;
-  flex: 1 1 200px;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
-  max-inline-size: 230px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .sidenav a {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-block-size: 44px;
-  padding: 10px 14px;
+  min-block-size: 42px;
+  padding: 9px 14px;
   border-radius: 10px;
   color: var(--text);
   text-decoration: none;
@@ -217,10 +226,11 @@ img, video { block-size: auto; }
 
 .sidenav a:hover { background: var(--primary-soft); color: var(--primary); }
 .sidenav a.active { background: var(--primary); color: var(--on-primary); }
-.content { display: flex; flex: 999 1 560px; flex-direction: column; min-width: 0; gap: 20px; }
+.content { display: flex; flex-direction: column; min-inline-size: 0; gap: 20px; }
 .narrow { inline-size: 100%; max-inline-size: 720px; margin-inline: auto; }
-.auth-page { display: grid; place-items: center; min-block-size: 100vh; min-block-size: 100dvh; padding: 24px; }
-.auth-card { inline-size: 100%; max-inline-size: 440px; min-inline-size: 0; }
+.auth-page { display: grid; place-items: center; min-block-size: calc(100dvh - 72px); padding: 32px 24px; }
+.auth-card { inline-size: 100%; max-inline-size: 460px; min-inline-size: 0; }
+.auth-card > p.small { text-align: center; }
 .grid, .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
 .row > .grow { flex: 2 1 420px; }
@@ -244,7 +254,9 @@ img, video { block-size: auto; }
   background: var(--surface);
 }
 
-.card.tight { padding: 14px; gap: 10px; }
+.card h2 { font-size: 1.2rem; }
+.card.tight { padding: 16px; gap: 8px; }
+.card.tight h2 { font-size: 1.05rem; }
 .card.accent { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .card.accent :is(h1, h2, h3, h4, p, .muted, .small) { color: inherit; }
 .card.accent a:not(.btn) { color: var(--on-primary); }
@@ -309,6 +321,8 @@ img, video { block-size: auto; }
 
 /* 7. Forms, validation, and filters. Checkboxes keep their native size. */
 .form { display: flex; flex-direction: column; gap: 16px; }
+.form > .btn, .card > .btn { align-self: flex-start; min-inline-size: 140px; }
+.auth-card .form > .btn { align-self: stretch; }
 .field { display: flex; flex-direction: column; min-inline-size: 0; gap: 6px; }
 .field label { font-weight: 700; }
 .field .help { color: var(--muted); font-size: .85rem; }
@@ -332,7 +346,7 @@ textarea {
   color: var(--text);
 }
 
-textarea { min-block-size: 120px; resize: vertical; }
+textarea { min-block-size: 110px; block-size: 140px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input[readonly], input:disabled, select:disabled, textarea[readonly], textarea:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
@@ -392,9 +406,9 @@ input[type="file"]::file-selector-button {
 .req-top > * { min-inline-size: 0; max-inline-size: 100%; }
 
 /* 10. Tables, empty states, comments, and code blocks. */
-.table-wrap { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.table-wrap { position: relative; min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 table { inline-size: 100%; border-collapse: collapse; text-align: start; }
-th, td { padding: 12px 16px; border-block-end: 1px solid var(--border); text-align: start; vertical-align: top; }
+th, td { padding: 12px 16px; border-block-end: 1px solid var(--border); text-align: start; vertical-align: middle; white-space: nowrap; overflow-wrap: normal; }
 th { background: var(--surface-2); color: var(--muted); font-weight: 700; }
 tbody tr:last-child td { border-block-end: 0; }
 tbody tr:hover { background: var(--surface-2); }
@@ -403,15 +417,36 @@ tbody tr:hover { background: var(--surface-2); }
 .comment > :not(.avatar) { flex: 1; min-inline-size: 0; }
 .comment .bubble { padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); white-space: pre-wrap; }
 .comment .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 6px; color: var(--muted); font-size: .8rem; }
-.code-box { direction: ltr; text-align: start; min-inline-size: 0; max-inline-size: 100%; margin: 0; padding: 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font-family: ui-monospace, Consolas, monospace; font-size: .85rem; white-space: pre; overflow-wrap: normal; }
+.code-box { position: relative; direction: ltr; text-align: start; min-inline-size: 0; max-inline-size: 100%; margin: 0; padding: 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font-family: ui-monospace, Consolas, monospace; font-size: .85rem; white-space: pre; overflow-wrap: normal; }
 
-/* 11. Small screens: only the navigation and designated panels scroll. */
+/* 11. Landing page. */
+.landing { display: flex; flex-direction: column; gap: 48px; max-inline-size: 1100px; margin-inline: auto; padding: 72px 24px 80px; }
+.hero { display: flex; flex-direction: column; align-items: center; gap: 18px; max-inline-size: 760px; margin-inline: auto; text-align: center; }
+.hero h1 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); line-height: 1.35; }
+.hero p { max-inline-size: 620px; font-size: 1.08rem; }
+.hero .inline { justify-content: center; }
+.feature-icon { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); }
+.feature-icon svg { inline-size: 22px; block-size: 22px; }
+.plan .btn { margin-block-start: auto; align-self: stretch; }
+
+/* 12. Tablets and phones: the menu becomes a scrollable strip above the content. */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 16px 40px; }
+  .sidenav { position: relative; inset-block-start: auto; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; }
+  .sidenav a { flex: 0 0 auto; min-block-size: 38px; padding: 7px 12px; white-space: nowrap; }
+}
+
 @media (max-width: 760px) {
-  .shell { padding: 16px; gap: 16px; }
-  .topbar { padding: 12px 16px; }
-  .sidenav { flex: 1 1 100%; flex-direction: row; max-inline-size: 100%; overflow-x: auto; padding: 4px; }
-  .sidenav a { flex: 0 0 auto; white-space: nowrap; }
+  .topbar { position: static; gap: 10px; padding: 12px 16px; }
+  .topbar-actions { gap: 8px; }
   .user-chip .who { display: none; }
   h1 { font-size: 1.5rem; }
-  .auth-page { padding: 16px; }
+  .card { padding: 16px; }
+  .auth-page { padding: 20px 16px; }
+  .landing { gap: 32px; padding: 40px 16px 56px; }
+}
+
+@media (max-width: 480px) {
+  .topbar .chip { display: none; }
+  .form > .btn, .card > .btn { align-self: stretch; }
 }
