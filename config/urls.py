@@ -5,6 +5,7 @@ from django.urls import include, path
 
 admin.site.site_header = "ديوان — لوحة الإدارة"
 admin.site.site_title = "ديوان"
+admin.site.index_title = "إدارة بيانات المنصة"
 
 urlpatterns = [
     path("admin/", admin.site.urls),

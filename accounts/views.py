@@ -1,13 +1,18 @@
-"""Views for the landing page, sign-up, login, logout, invitations and the team page."""
+"""Views for the landing page, sign-up, login, logout, invitations, the team page and billing."""
 
+from datetime import timedelta
+
+import requests
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .decorators import employee_required, permission_required_or_message
@@ -20,7 +25,7 @@ from .forms import (
     JoinForm,
     LoginForm,
 )
-from .models import Company, Department, Employee, Invitation
+from .models import Company, Department, Employee, Invitation, Payment, Plan, ensure_default_plans
 from .utils import company_of, employee_of
 
 # Permissions used on the team pages
@@ -355,3 +360,164 @@ def department_delete(request, pk):
         "message": f"الموظفين اللي في هذا القسم ({size}) بيصيرون «بدون قسم». ما ينحذف أي موظف.",
         "cancel_url": reverse("accounts:team"),
     })
+
+
+# =============================================================================
+# Billing: plans and payments with Moyasar
+# =============================================================================
+
+# How long one payment extends the subscription
+SUBSCRIPTION_DAYS = 30
+
+
+def moyasar_ready():
+    """True only if both Moyasar keys are set in .env."""
+    return bool(settings.MOYASAR_PUBLISHABLE_KEY and settings.MOYASAR_SECRET_KEY)
+
+
+@employee_required
+def billing(request):
+    ensure_default_plans()
+    company = company_of(request)
+    return render(request, "billing/billing.html", {
+        "plans": Plan.objects.all(),
+        "company": company,
+        "is_manager": employee_of(request).role == Employee.Role.MANAGER,
+        # Only finished payments: abandoned checkouts stay "pending" and are noise
+        "payments": company.payments.exclude(status=Payment.Status.PENDING).select_related("plan")[:5],
+    })
+
+
+@employee_required
+def checkout(request, plan_id):
+    """Create a pending Payment and show Moyasar's card form for it."""
+    if employee_of(request).role != Employee.Role.MANAGER:
+        messages.error(request, "الاشتراك يديره مدير الشركة.")
+        return redirect("accounts:billing")
+
+    if not moyasar_ready():
+        messages.error(request, "مفاتيح Moyasar مو مضبوطة في ملف .env.")
+        return redirect("accounts:billing")
+
+    company = company_of(request)
+    plan = get_object_or_404(Plan, pk=plan_id)
+
+    # Reuse the pending payment from this session if it is for the same plan,
+    # so refreshing the page doesn't create a new row every time.
+    payment = Payment.objects.filter(
+        pk=request.session.get("payment_id"),
+        company=company,
+        plan=plan,
+        status=Payment.Status.PENDING,
+    ).first()
+    if payment is None:
+        payment = Payment.objects.create(
+            company=company,  # set in the view, never from the browser
+            plan=plan,
+            amount=plan.amount_halalas,
+            status=Payment.Status.PENDING,
+        )
+    request.session["payment_id"] = payment.pk
+
+    return render(request, "billing/checkout.html", {
+        "plan": plan,
+        "payment": payment,
+        "publishable_key": settings.MOYASAR_PUBLISHABLE_KEY,  # the public key only
+        "callback_url": request.build_absolute_uri(reverse("accounts:payment_callback")),
+    })
+
+
+def fetch_moyasar_payment(moyasar_id):
+    """
+    Ask Moyasar's API for the real state of a payment, using the SECRET key.
+    Returns a dict, or None if Moyasar can't be reached or the answer is not usable.
+    """
+    try:
+        response = requests.get(
+            f"https://api.moyasar.com/v1/payments/{moyasar_id}",
+            auth=(settings.MOYASAR_SECRET_KEY, ""),  # basic auth: secret key, empty password
+            timeout=10,
+        )
+        data = response.json()
+    except (requests.RequestException, ValueError):  # network error or bad JSON
+        return None
+    return data if isinstance(data, dict) else None
+
+
+@employee_required
+def payment_callback(request):
+    """Moyasar sends the user back here with ?id=<moyasar payment id>."""
+    company = company_of(request)
+    moyasar_id = (request.GET.get("id") or "").strip()[:100]
+
+    # Which of OUR payments is this? Take it from the SESSION, never from the URL:
+    # otherwise someone could reuse one paid Moyasar transaction (or a cheap one)
+    # with a different order of theirs.
+    payment = Payment.objects.select_related("plan").filter(
+        pk=request.session.get("payment_id"),
+        company=company,
+        status=Payment.Status.PENDING,
+    ).first()
+
+    if payment is None or not moyasar_id:
+        messages.error(request, "ما لقينا عملية دفع معلّقة. ابدأ الاشتراك من جديد.")
+        return redirect("accounts:billing")
+
+    if Payment.objects.filter(moyasar_id=moyasar_id).exists():
+        request.session.pop("payment_id", None)
+        messages.error(request, "هذي العملية مستخدمة من قبل.")
+        return redirect("accounts:billing")
+
+    # Never trust the ?status= in the URL: anyone can type it. Ask Moyasar directly.
+    data = fetch_moyasar_payment(moyasar_id)
+    if data is None:
+        # Keep payment_id in the session so the user can retry the same link
+        messages.error(request, "تعذر التحقق من الدفع مع Moyasar. حاول مرة ثانية.")
+        return redirect("accounts:billing")
+
+    is_paid = (
+        data.get("status") == "paid"
+        and data.get("amount") == payment.amount  # in halalas, the full price
+        and data.get("currency") == "SAR"
+    )
+
+    try:
+        with transaction.atomic():
+            # Lock our row so two callbacks for the same payment can't both run
+            payment = Payment.objects.select_for_update().select_related("plan").get(pk=payment.pk)
+            if payment.status != Payment.Status.PENDING:
+                raise IntegrityError("payment already processed")
+
+            payment.moyasar_id = moyasar_id
+            if is_paid:
+                payment.status = Payment.Status.PAID
+                company = Company.objects.select_for_update().get(pk=company.pk)
+                today = timezone.localdate()
+                # Renewing the same active plan: add 30 days after the current end
+                if company.has_active_subscription() and company.plan_id == payment.plan_id:
+                    start = company.subscription_ends
+                else:
+                    start = today
+                company.plan = payment.plan
+                company.subscription_ends = start + timedelta(days=SUBSCRIPTION_DAYS)
+                company.save(update_fields=["plan", "subscription_ends"])
+            else:
+                payment.status = Payment.Status.FAILED
+            payment.save(update_fields=["moyasar_id", "status"])
+    except IntegrityError:
+        # moyasar_id is unique: the same transaction was saved by another request
+        request.session.pop("payment_id", None)
+        messages.error(request, "هذي العملية مستخدمة من قبل.")
+        return redirect("accounts:billing")
+
+    request.session.pop("payment_id", None)
+
+    if is_paid:
+        messages.success(
+            request,
+            f"تم تفعيل باقة {payment.plan.name} حتى {company.subscription_ends:%Y-%m-%d}.",
+        )
+        return redirect("workflow:dashboard")
+
+    messages.error(request, "لم تتم عملية الدفع. تأكد من بيانات البطاقة وحاول مرة ثانية.")
+    return redirect("accounts:billing")
