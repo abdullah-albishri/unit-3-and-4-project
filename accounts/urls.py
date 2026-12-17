@@ -20,6 +20,8 @@ urlpatterns = [
     path("team/departments/new/", views.department_create, name="department_create"),
     path("team/departments/<int:pk>/", views.department_edit, name="department_edit"),
     path("team/departments/<int:pk>/delete/", views.department_delete, name="department_delete"),
-    # TEMPORARY placeholder: base.html links to it, the real page comes later
-    path("billing/", views.coming_soon, name="billing"),
+    # Plans and payments (Moyasar)
+    path("billing/", views.billing, name="billing"),
+    path("billing/checkout/<int:plan_id>/", views.checkout, name="checkout"),
+    path("billing/callback/", views.payment_callback, name="payment_callback"),
 ]

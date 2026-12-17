@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}الدفع{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>الاشتراك في باقة {{ plan.name }}</h1>
+    <p class="muted">
+      المبلغ: <strong>{{ plan.price|floatformat:"2u" }} ريال</strong> لمدة شهر،
+      حتى {{ plan.max_employees }} موظف.
+    </p>
+
+    {# Moyasar draws the card form inside this div #}
+    <div class="mysr-form"></div>
+
+    <a class="btn secondary" href="{% url 'accounts:billing' %}">رجوع للباقات</a>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <link rel="stylesheet" href="https://cdn.moyasar.com/mpf/1.15.0/moyasar.css">
+  <script src="https://cdn.moyasar.com/mpf/1.15.0/moyasar.js"></script>
+  <script>
+    // Only the PUBLISHABLE key is used here; the secret key stays on the server.
+    Moyasar.init({
+      element: ".mysr-form",
+      amount: {{ payment.amount }},  // in halalas
+      currency: "SAR",
+      description: "{{ 'اشتراك ديوان - باقة '|escapejs }}{{ plan.name|escapejs }}",
+      publishable_api_key: "{{ publishable_key|escapejs }}",
+      callback_url: "{{ callback_url|escapejs }}",
+      methods: ["creditcard"],
+      metadata: { payment_id: "{{ payment.pk|escapejs }}" }
+    });
+  </script>
+{% endblock %}

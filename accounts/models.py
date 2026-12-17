@@ -6,6 +6,7 @@ because they are shown to users in forms and in the admin.
 """
 
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission
@@ -40,6 +41,13 @@ class Plan(models.Model):
 
 # A company with no active subscription can have at most this many employees.
 FREE_PLAN_LIMIT = 5
+
+
+def ensure_default_plans():
+    """Create the two paid plans the first time they are needed (safe to call often)."""
+    if not Plan.objects.exists():
+        Plan.objects.create(name="الأساسية", price=Decimal("49.00"), max_employees=20)
+        Plan.objects.create(name="الاحترافية", price=Decimal("99.00"), max_employees=100)
 
 
 class Company(models.Model):

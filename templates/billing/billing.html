@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}الاشتراك{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>الاشتراك</h1>
+      <p class="muted">
+        {% if company.has_active_subscription %}
+          باقتكم الحالية: <strong>{{ company.plan.name }}</strong> حتى {{ company.subscription_ends|date:"Y-m-d" }}
+          ({{ company.employee_limit }} موظف).
+        {% else %}
+          أنتم على الباقة المجانية (حتى 5 موظفين).
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ---------- Plans ---------- #}
+  <div class="grid">
+    {% for plan in plans %}
+      {% if company.has_active_subscription and company.plan_id == plan.pk %}
+        {# The current plan stands out #}
+        <section class="card accent plan">
+          <span class="badge info">باقتكم الحالية</span>
+          <h2>{{ plan.name }}</h2>
+          <p class="big-number">{{ plan.price|floatformat:0 }} <span class="small">ريال / شهر</span></p>
+          <p>حتى {{ plan.max_employees }} موظف</p>
+          {% if is_manager %}
+            <a class="btn secondary" href="{% url 'accounts:checkout' plan.pk %}">تجديد شهر</a>
+          {% endif %}
+        </section>
+      {% else %}
+        <section class="card plan">
+          <h2>{{ plan.name }}</h2>
+          <p class="big-number">{{ plan.price|floatformat:0 }} <span class="small muted">ريال / شهر</span></p>
+          <p class="muted">حتى {{ plan.max_employees }} موظف</p>
+          {% if is_manager %}
+            <a class="btn" href="{% url 'accounts:checkout' plan.pk %}">اشترك</a>
+          {% endif %}
+        </section>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  {% if not is_manager %}
+    <p class="muted small">الاشتراك يديره مدير الشركة.</p>
+  {% endif %}
+
+  {# ---------- Last payments ---------- #}
+  <section class="card">
+    <div class="card-head">
+      <h2>آخر المدفوعات</h2>
+    </div>
+
+    {% if payments %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">التاريخ</th>
+              <th scope="col">الباقة</th>
+              <th scope="col">المبلغ</th>
+              <th scope="col">الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td>{{ payment.created_at|date:"Y-m-d" }}</td>
+                <td>{{ payment.plan.name }}</td>
+                <td>{{ payment.amount_riyals|floatformat:"2u" }} ريال</td>
+                <td>
+                  <span class="badge {% if payment.status == 'paid' %}success{% elif payment.status == 'failed' %}muted{% else %}info{% endif %}">
+                    {{ payment.get_status_display }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">ما فيه مدفوعات للحين.</div>
+    {% endif %}
+  </section>
+
+  <p class="muted small">الدفع عن طريق Moyasar في وضع التجربة: ما ينسحب أي مبلغ حقيقي.</p>
+{% endblock %}
