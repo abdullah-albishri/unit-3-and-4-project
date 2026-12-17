@@ -16,3 +16,8 @@ urlpatterns = [
     # accounts has the "" landing page, so it stays LAST
     path("", include("accounts.urls")),
 ]
+
+# Friendly error pages (only used when DEBUG=False)
+handler403 = "config.views.permission_denied"
+handler404 = "config.views.page_not_found"
+handler500 = "config.views.server_error"
