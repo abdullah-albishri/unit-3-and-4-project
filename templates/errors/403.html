@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{% if csrf %}انتهت صلاحية الصفحة{% else %}ما عندك صلاحية{% endif %}{% endblock %}
+
+{# Logged-in employees: inside the normal layout with the side menu #}
+{% block content %}
+  <div class="narrow card">
+    {% if csrf %}
+      <h1>انتهت صلاحية الصفحة</h1>
+      <p class="muted">انتهت صلاحية الصفحة. حدّثها وحاول مرة ثانية.</p>
+    {% else %}
+      <h1>ما عندك صلاحية لهذي الصفحة</h1>
+      <p class="muted">لو تحتاجها، تواصل مع مدير شركتك.</p>
+    {% endif %}
+    <a class="btn" href="{% url 'workflow:dashboard' %}">رجوع للرئيسية</a>
+  </div>
+{% endblock %}
+
+{# Visitors: a small card in the middle of the page #}
+{% block auth %}
+  <div class="card">
+    {% if csrf %}
+      <h1>انتهت صلاحية الصفحة</h1>
+      <p class="muted">انتهت صلاحية الصفحة. حدّثها وحاول مرة ثانية.</p>
+    {% else %}
+      <h1>ما عندك صلاحية لهذي الصفحة</h1>
+      <p class="muted">سجّل دخول بحساب عنده صلاحية.</p>
+    {% endif %}
+    <a class="btn" href="{% url 'accounts:landing' %}">رجوع للصفحة الرئيسية</a>
+  </div>
+{% endblock %}

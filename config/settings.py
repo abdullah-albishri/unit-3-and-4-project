@@ -160,6 +160,9 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "workflow:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
+# A form with a missing or expired CSRF token shows our friendly 403 page
+CSRF_FAILURE_VIEW = "config.views.csrf_failure"
+
 
 # =============================================================================
 # Diwan custom settings

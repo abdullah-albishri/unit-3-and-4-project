@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}الصفحة غير موجودة{% endblock %}
+
+{# Logged-in employees: inside the normal layout with the side menu #}
+{% block content %}
+  <div class="narrow card">
+    <h1>الصفحة غير موجودة</h1>
+    <p class="muted">ممكن الرابط غلط، أو الطلب انحذف، أو ما يخصك.</p>
+    <a class="btn" href="{% url 'workflow:dashboard' %}">رجوع للرئيسية</a>
+  </div>
+{% endblock %}
+
+{# Visitors: a small card in the middle of the page #}
+{% block auth %}
+  <div class="card">
+    <h1>الصفحة غير موجودة</h1>
+    <p class="muted">ممكن الرابط غلط، أو الطلب انحذف، أو ما يخصك.</p>
+    <a class="btn" href="{% url 'accounts:landing' %}">رجوع للصفحة الرئيسية</a>
+  </div>
+{% endblock %}
