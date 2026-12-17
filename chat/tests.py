@@ -4,7 +4,8 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.test import TestCase
+from django.test import Client, TestCase
+from django.urls import reverse
 
 from accounts.models import Company, Employee
 from .models import Conversation, Message
@@ -40,3 +41,55 @@ class ChatTests(TestCase):
         self.conversation.is_group = True
         self.conversation.name = "Engineering"
         self.assertEqual(self.conversation.title_for(self.user), "Engineering")
+
+
+class ChatViewTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(name="Chat company")
+        self.user = get_user_model().objects.create_user(username="sender", first_name="Sender")
+        self.colleague = get_user_model().objects.create_user(username="colleague", first_name="Colleague")
+        self.outsider = get_user_model().objects.create_user(username="outsider")
+        for user in (self.user, self.colleague):
+            Employee.objects.create(user=user, company=self.company)
+        Employee.objects.create(user=self.outsider, company=Company.objects.create(name="Other company"))
+        self.conversation = Conversation.objects.create(company=self.company)
+        self.conversation.participants.add(self.user, self.colleague)
+
+    def test_chat_send_poll_and_nonparticipant_is_404(self):
+        self.client.force_login(self.user)
+        page = self.client.get(reverse("chat:detail", args=[self.conversation.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'data-poll-url=')
+        response = self.client.post(reverse("chat:send", args=[self.conversation.pk]), {"text": "hello"})
+        self.assertEqual(response.status_code, 302)  # regular form works without JavaScript
+        response = self.client.get(reverse("chat:messages", args=[self.conversation.pk]), {"after": "bad"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["messages"][0]["text"], "hello")
+        outsider_client = Client(raise_request_exception=False)
+        outsider_client.force_login(self.outsider)
+        self.assertEqual(outsider_client.get(reverse("chat:detail", args=[self.conversation.pk])).status_code, 404)
+        self.assertEqual(outsider_client.get(reverse("chat:messages", args=[self.conversation.pk])).status_code, 404)
+        self.assertEqual(outsider_client.post(reverse("chat:summarize", args=[self.conversation.pk])).status_code, 404)
+        self.assertEqual(outsider_client.post(reverse("chat:suggest", args=[self.conversation.pk])).status_code, 404)
+        self.assertEqual(outsider_client.post(reverse("chat:send", args=[self.conversation.pk]), {"text": "private"}).status_code, 404)
+
+    def test_direct_conversation_is_reused_and_group_needs_name(self):
+        self.client.force_login(self.user)
+        before = Conversation.objects.count()
+        response = self.client.post(reverse("chat:new"), {"participants": [self.colleague.pk], "name": ""})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Conversation.objects.count(), before)
+        response = self.client.post(reverse("chat:new"), {"participants": [self.colleague.pk, self.user.pk], "name": ""})
+        self.assertEqual(response.status_code, 200)
+
+    def test_three_person_group_requires_and_saves_its_name(self):
+        third = get_user_model().objects.create_user(username="third")
+        Employee.objects.create(user=third, company=self.company)
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("chat:new"), {
+            "participants": [self.colleague.pk, third.pk], "name": "Project team"
+        })
+        self.assertEqual(response.status_code, 302)
+        group = Conversation.objects.get(name="Project team")
+        self.assertTrue(group.is_group)
+        self.assertEqual(group.participants.count(), 3)
