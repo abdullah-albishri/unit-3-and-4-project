@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load static i18n %}
 
-{% block title %}منصة شغل فريقك في مكان واحد{% endblock %}
+{% block title %}{% trans "منصة شغل فريقك في مكان واحد" %}{% endblock %}
 
 {# Replace the whole public area (not just the auth card) with the landing page #}
 {% block public %}
@@ -8,88 +9,111 @@
     {% include "partials/messages.html" %}
 
     {# ---------- Hero ---------- #}
-    <section class="hero">
-      <span class="badge info">منصة العمل الداخلية للشركات السعودية</span>
-      <h1>شغل فريقك كله في مكان واحد، <br>بدل قروبات الواتساب والإيميلات الضايعة</h1>
-      <p class="muted">
-        devHive يجمع المشاريع والمهام، طلبات الإجازة والتقنية، الإعلانات والمحادثات، في منصة وحدة لشركتك.
-        المدير يوزّع الشغل ويتابع التقدم، والموظف يعرف وش المطلوب منه وإلى متى.
-      </p>
-      <div class="inline">
-        <a class="btn" href="{% url 'accounts:register' %}">سجّل شركتك مجاناً</a>
-        <a class="btn secondary" href="{% url 'accounts:login' %}">عندي حساب</a>
+    <section class="hero hero-premium">
+      <div class="hero-copy">
+        <span class="hero-eyebrow"><span class="hero-eyebrow-dot"></span> {% trans "منصة العمل الداخلية للشركات السعودية" %}</span>
+        <h1>{% trans "شغل فريقك،" %}<br><span>{% trans "بصورة أوضح." %}</span></h1>
+        <p class="hero-lead">
+          {% trans "المشاريع والمهام والطلبات والمحادثات في مساحة واحدة مرتبة. كل شخص يعرف مسؤولياته، والمدير يتابع التقدم بدون تشتت." %}
+        </p>
+        <div class="inline hero-actions">
+          <a class="btn" href="{% url 'accounts:register' %}">{% trans "ابدأ مجانًا" %}</a>
+          <a class="btn secondary" href="{% url 'accounts:login' %}">{% trans "تسجيل الدخول" %}</a>
+        </div>
+        <div class="hero-points">
+          <span><span class="hero-check">✓</span> {% blocktrans %}حتى {{ free_limit }} موظفين مجانًا{% endblocktrans %}</span>
+          <span><span class="hero-check">✓</span> {% trans "بدون بطاقة بنكية" %}</span>
+          <span><span class="hero-check">✓</span> {% trans "واجهة عربية وإنجليزية" %}</span>
+        </div>
       </div>
-      <p class="muted small">مجاني حتى {{ free_limit }} موظفين · بدون بطاقة · جاهز خلال دقيقة</p>
+      <div class="hero-art">
+        <div class="hero-art-glow" aria-hidden="true"></div>
+        <img src="{% static 'img/devhive-dashboard.svg' %}" alt="{% trans 'معاينة لوحة المشاريع والمهام والتنبيهات في devHive' %}" width="760" height="600">
+        <div class="hero-float hero-float-one"><span class="float-icon">✓</span><span><strong>{% trans "كل شيء واضح" %}</strong><small>{% trans "الطلبات لها مسار محدد" %}</small></span></div>
+        <div class="hero-float hero-float-two"><span class="float-dot"></span><span><strong>{% trans "فريقك متصل" %}</strong><small>{% trans "في مساحة عمل واحدة" %}</small></span></div>
+      </div>
     </section>
 
     {# ---------- Problem -> solution ---------- #}
     <section class="split">
       <div class="card tight pain">
-        <h2>بدون devHive</h2>
+        <h2>{% trans "بدون devHive" %}</h2>
         <ul class="ticks bad">
-          <li>المهام تضيع بين الواتساب والإيميل والكلام الشفهي</li>
-          <li>المدير ما يعرف مين مضغوط ومين فاضي</li>
-          <li>طلب الإجازة يدور على أكثر من شخص بدون ما تعرف وين وصل</li>
-          <li>الإعلانات المهمة محد يقرأها</li>
+          <li>{% trans "المهام تضيع بين الواتساب والإيميل والكلام الشفهي" %}</li>
+          <li>{% trans "المدير ما يعرف مين مضغوط ومين فاضي" %}</li>
+          <li>{% trans "طلب الإجازة يدور على أكثر من شخص بدون ما تعرف وين وصل" %}</li>
+          <li>{% trans "الإعلانات المهمة محد يقرأها" %}</li>
         </ul>
       </div>
       <div class="card tight gain">
-        <h2>مع devHive</h2>
+        <h2>{% trans "مع devHive" %}</h2>
         <ul class="ticks good">
-          <li>كل مهمة لها مسؤول وموعد وحالة واضحة</li>
-          <li>جدول توزيع يوضح شغل كل موظف قبل ما تكلّفه</li>
-          <li>كل طلب يمشي بمسار واضح، وتوصلك تنبيه مع كل خطوة</li>
-          <li>تعرف مين قرأ الإعلان ومين ما قرأه</li>
+          <li>{% trans "كل مهمة لها مسؤول وموعد وحالة واضحة" %}</li>
+          <li>{% trans "جدول توزيع يوضح شغل كل موظف قبل ما تكلّفه" %}</li>
+          <li>{% trans "كل طلب يمشي بمسار واضح، وتوصلك تنبيه مع كل خطوة" %}</li>
+          <li>{% trans "تعرف مين قرأ الإعلان ومين ما قرأه" %}</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="workflow-showcase">
+      <div class="workflow-copy">
+        <span class="section-kicker">{% trans "تنسيق أفضل، كل يوم" %}</span>
+        <h2>{% trans "من أول طلب" %}<br>{% trans "إلى آخر إنجاز." %}</h2>
+        <p>{% trans "تابع الطلبات خطوة بخطوة، واجمع النقاش والقرارات بجانب العمل نفسه. ما يحتاج فريقك يفتش بين الرسائل عشان يعرف وش صار." %}</p>
+        <a class="text-link" href="#features">{% trans "اكتشف المميزات" %} <span aria-hidden="true">←</span></a>
+      </div>
+      <div class="workflow-art">
+        <img src="{% static 'img/devhive-workflow.svg' %}" alt="{% trans 'رسم يوضح انتقال الطلب بين الموظف والمدير والموارد البشرية' %}" width="560" height="420" loading="lazy">
       </div>
     </section>
 
     {# ---------- Features ---------- #}
     <section id="features" class="stack section">
       <div class="section-head">
-        <h2>كل اللي يحتاجه فريقك</h2>
-        <p class="muted">أدوات بسيطة تغطي يوم العمل من أوله لآخره.</p>
+        <h2>{% trans "كل اللي يحتاجه فريقك" %}</h2>
+        <p class="muted">{% trans "أدوات بسيطة تغطي يوم العمل من أوله لآخره." %}</p>
       </div>
       <div class="grid features">
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
-          <h3>المشاريع والمهام</h3>
-          <p class="muted">لوحة مهام بأعمدة تسحب فيها البطاقات، ونسبة إنجاز لكل مشروع، والمدير يعتمد المهام المسلّمة.</p>
+          <h3>{% trans "المشاريع والمهام" %}</h3>
+          <p class="muted">{% trans "لوحة مهام بأعمدة تسحب فيها البطاقات، ونسبة إنجاز لكل مشروع، والمدير يعتمد المهام المسلّمة." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg></span>
-          <h3>توزيع الشغل</h3>
-          <p class="muted">جدول يوضح لكل موظف كم مهمة عنده، وكم متأخرة، وكم خلّص، عشان توزّع بعدل.</p>
+          <h3>{% trans "توزيع الشغل" %}</h3>
+          <p class="muted">{% trans "جدول يوضح لكل موظف كم مهمة عنده، وكم متأخرة، وكم خلّص، عشان توزّع بعدل." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
-          <h3>الإجازات والشهادات</h3>
-          <p class="muted">من الموظف للمدير ثم الموارد البشرية، والرصيد ينخصم تلقائياً، مع تنبيه لو فيه إجازات متداخلة.</p>
+          <h3>{% trans "الإجازات والشهادات" %}</h3>
+          <p class="muted">{% trans "من الموظف للمدير ثم الموارد البشرية، والرصيد ينخصم تلقائياً، مع تنبيه لو فيه إجازات متداخلة." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-          <h3>بلاغات التقنية</h3>
-          <p class="muted">كل مشكلة لها مسؤول من IT وحالة واضحة لين تنحل ويأكدها الموظف.</p>
+          <h3>{% trans "بلاغات التقنية" %}</h3>
+          <p class="muted">{% trans "كل مشكلة لها مسؤول من IT وحالة واضحة لين تنحل ويأكدها الموظف." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-          <h3>محادثات الفريق</h3>
-          <p class="muted">رسائل فردية ومجموعات لكل قسم، توصل لحظياً، وبعيدة عن جوالك الشخصي.</p>
+          <h3>{% trans "محادثات الفريق" %}</h3>
+          <p class="muted">{% trans "رسائل فردية ومجموعات لكل قسم، توصل لحظياً، وبعيدة عن جوالك الشخصي." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
-          <h3>الإعلانات</h3>
-          <p class="muted">للشركة كلها أو لقسم معيّن، مع التثبيت، وتشوف مين قرأ الإعلان.</p>
+          <h3>{% trans "الإعلانات" %}</h3>
+          <p class="muted">{% trans "للشركة كلها أو لقسم معيّن، مع التثبيت، وتشوف مين قرأ الإعلان." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
-          <h3>تنبيهات وإيميلات</h3>
-          <p class="muted">توصلك تنبيه في الموقع وعلى إيميلك لما تتكلّف بمهمة أو يتحرك طلبك.</p>
+          <h3>{% trans "تنبيهات وإيميلات" %}</h3>
+          <p class="muted">{% trans "توصلك تنبيه في الموقع وعلى إيميلك لما تتكلّف بمهمة أو يتحرك طلبك." %}</p>
         </div>
         <div class="card tight">
           <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
-          <h3>الأقسام والبروفايلات</h3>
-          <p class="muted">هيكل الشركة واضح، وبروفايل لكل موظف فيه مسماه الوظيفي وقسمه وطريقة التواصل معه.</p>
+          <h3>{% trans "الأقسام والبروفايلات" %}</h3>
+          <p class="muted">{% trans "هيكل الشركة واضح، وبروفايل لكل موظف فيه مسماه الوظيفي وقسمه وطريقة التواصل معه." %}</p>
         </div>
       </div>
     </section>
@@ -97,48 +121,48 @@
     {# ---------- How it works ---------- #}
     <section id="how" class="stack section">
       <div class="section-head">
-        <h2>تبدأ في ثلاث خطوات</h2>
+        <h2>{% trans "تبدأ في ثلاث خطوات" %}</h2>
       </div>
       <ol class="steps-3">
-        <li class="card tight"><span class="step-num">1</span><h3>سجّل شركتك</h3><p class="muted">اسم الشركة وإيميلك بس، وتصير مدير الحساب.</p></li>
-        <li class="card tight"><span class="step-num">2</span><h3>ادعُ فريقك</h3><p class="muted">أرسل لكل موظف رابط دعوة على إيميله، وحدد دوره وقسمه.</p></li>
-        <li class="card tight"><span class="step-num">3</span><h3>وزّع الشغل</h3><p class="muted">أنشئ مشروع، أضف المهام، وتابع التقدم من لوحتك.</p></li>
+        <li class="card tight"><span class="step-num">1</span><h3>{% trans "سجّل شركتك" %}</h3><p class="muted">{% trans "اسم الشركة وإيميلك بس، وتصير مدير الحساب." %}</p></li>
+        <li class="card tight"><span class="step-num">2</span><h3>{% trans "ادعُ فريقك" %}</h3><p class="muted">{% trans "أرسل لكل موظف رابط دعوة على إيميله، وحدد دوره وقسمه." %}</p></li>
+        <li class="card tight"><span class="step-num">3</span><h3>{% trans "وزّع الشغل" %}</h3><p class="muted">{% trans "أنشئ مشروع، أضف المهام، وتابع التقدم من لوحتك." %}</p></li>
       </ol>
     </section>
 
     {# ---------- Roles ---------- #}
     <section class="stack section">
       <div class="section-head">
-        <h2>كل واحد يشوف اللي يخصه</h2>
-        <p class="muted">صلاحيات جاهزة حسب الدور، وبيانات كل شركة معزولة تماماً عن غيرها.</p>
+        <h2>{% trans "كل واحد يشوف اللي يخصه" %}</h2>
+        <p class="muted">{% trans "صلاحيات جاهزة حسب الدور، وبيانات كل شركة معزولة تماماً عن غيرها." %}</p>
       </div>
       <div class="grid">
-        <div class="card tight"><span class="badge info">المدير</span><p>ينشئ المشاريع ويوزّع المهام، يعتمد الإجازات، يدعو الموظفين وينشر الإعلانات.</p></div>
-        <div class="card tight"><span class="badge info">الموارد البشرية</span><p>تعتمد الإجازات نهائياً، تصدر الشهادات، وتدير الأقسام والأرصدة.</p></div>
-        <div class="card tight"><span class="badge info">تقنية المعلومات</span><p>تستلم البلاغات التقنية وتحدّث حالتها لين تنحل.</p></div>
-        <div class="card tight"><span class="badge info">الموظف</span><p>يتابع مهامه، يرفع طلباته، ويتواصل مع زملائه.</p></div>
+        <div class="card tight"><span class="badge info">{% trans "المدير" %}</span><p>{% trans "ينشئ المشاريع ويوزّع المهام، يعتمد الإجازات، يدعو الموظفين وينشر الإعلانات." %}</p></div>
+        <div class="card tight"><span class="badge info">{% trans "الموارد البشرية" %}</span><p>{% trans "تعتمد الإجازات نهائياً، تصدر الشهادات، وتدير الأقسام والأرصدة." %}</p></div>
+        <div class="card tight"><span class="badge info">{% trans "تقنية المعلومات" %}</span><p>{% trans "تستلم البلاغات التقنية وتحدّث حالتها لين تنحل." %}</p></div>
+        <div class="card tight"><span class="badge info">{% trans "الموظف" %}</span><p>{% trans "يتابع مهامه، يرفع طلباته، ويتواصل مع زملائه." %}</p></div>
       </div>
     </section>
 
     {# ---------- Pricing ---------- #}
     <section id="pricing" class="stack section">
       <div class="section-head">
-        <h2>أسعار واضحة</h2>
-        <p class="muted">ابدأ مجاناً، وارفع الباقة لما يكبر فريقك.</p>
+        <h2>{% trans "أسعار واضحة" %}</h2>
+        <p class="muted">{% trans "ابدأ مجاناً، وارفع الباقة لما يكبر فريقك." %}</p>
       </div>
       <div class="grid">
         <div class="card plan">
-          <h3>المجانية</h3>
-          <p class="price"><span class="big-number">0</span> ر.س</p>
-          <p class="muted">حتى {{ free_limit }} موظفين، وكل المميزات.</p>
-          <a class="btn secondary" href="{% url 'accounts:register' %}">ابدأ مجاناً</a>
+          <h3>{% trans "المجانية" %}</h3>
+          <p class="price"><span class="big-number">0</span> {% trans "ر.س" %}</p>
+          <p class="muted">{% blocktrans %}حتى {{ free_limit }} موظفين، وكل المميزات.{% endblocktrans %}</p>
+          <a class="btn secondary" href="{% url 'accounts:register' %}">{% trans "ابدأ مجاناً" %}</a>
         </div>
         {% for plan in plans %}
           <div class="card plan{% if forloop.last %} featured{% endif %}">
-            <div class="req-top"><h3>{{ plan.name }}</h3>{% if forloop.last %}<span class="badge info">الأنسب للشركات</span>{% endif %}</div>
-            <p class="price"><span class="big-number">{{ plan.price|floatformat:0 }}</span> ر.س / شهرياً</p>
-            <p class="muted">{% if plan.max_employees %}حتى {{ plan.max_employees }} موظف{% else %}100 موظف وأكثر · عدد غير محدود{% endif %}، وكل المميزات.</p>
-            <a class="btn{% if not forloop.last %} secondary{% endif %}" href="{% url 'accounts:register' %}">سجّل شركتك</a>
+            <div class="req-top"><h3>{% if plan.max_employees == 20 %}{% trans "الأساسية" %}{% elif plan.max_employees == 100 %}{% trans "الاحترافية" %}{% elif not plan.max_employees %}{% trans "المؤسسات" %}{% else %}{{ plan.name }}{% endif %}</h3>{% if forloop.last %}<span class="badge info">{% trans "الأنسب للشركات" %}</span>{% endif %}</div>
+            <p class="price"><span class="big-number">{{ plan.price|floatformat:0 }}</span> {% trans "ر.س / شهرياً" %}</p>
+            <p class="muted">{% if plan.max_employees %}{% blocktrans with count=plan.max_employees %}حتى {{ count }} موظف{% endblocktrans %}{% else %}{% trans "100 موظف وأكثر · عدد غير محدود" %}{% endif %}، {% trans "وكل المميزات." %}</p>
+            <a class="btn{% if not forloop.last %} secondary{% endif %}" href="{% url 'accounts:register' %}">{% trans "سجّل شركتك" %}</a>
           </div>
         {% endfor %}
       </div>
@@ -146,26 +170,26 @@
 
     {# ---------- FAQ ---------- #}
     <section id="faq" class="stack section narrow-section">
-      <div class="section-head"><h2>أسئلة شائعة</h2></div>
-      <details class="faq"><summary>هل الموظفين يحتاجون يسجلون بنفسهم؟</summary><p class="muted">لا، المدير يرسل لكل موظف دعوة على إيميله، والموظف يختار كلمة المرور ويدخل على طول بدوره وقسمه.</p></details>
-      <details class="faq"><summary>هل تقدر شركة ثانية تشوف بياناتنا؟</summary><p class="muted">لا. كل شركة معزولة تماماً، وكل صفحة تعرض بيانات شركتك بس.</p></details>
-      <details class="faq"><summary>كيف يعرف الموظف إن عنده مهمة جديدة؟</summary><p class="muted">يوصله تنبيه في devHive وإيميل فيه تفاصيل المهمة وموعد تسليمها.</p></details>
-      <details class="faq"><summary>كيف أدفع الاشتراك؟</summary><p class="muted">بالبطاقة عن طريق ميسّر، والاشتراك يتجدد كل 30 يوم.</p></details>
+      <div class="section-head"><h2>{% trans "أسئلة شائعة" %}</h2></div>
+      <details class="faq"><summary>{% trans "هل الموظفين يحتاجون يسجلون بنفسهم؟" %}</summary><p class="muted">{% trans "لا، المدير يرسل لكل موظف دعوة على إيميله، والموظف يختار كلمة المرور ويدخل على طول بدوره وقسمه." %}</p></details>
+      <details class="faq"><summary>{% trans "هل تقدر شركة ثانية تشوف بياناتنا؟" %}</summary><p class="muted">{% trans "لا. كل شركة معزولة تماماً، وكل صفحة تعرض بيانات شركتك بس." %}</p></details>
+      <details class="faq"><summary>{% trans "كيف يعرف الموظف إن عنده مهمة جديدة؟" %}</summary><p class="muted">{% trans "يوصله تنبيه في devHive وإيميل فيه تفاصيل المهمة وموعد تسليمها." %}</p></details>
+      <details class="faq"><summary>{% trans "كيف أدفع الاشتراك؟" %}</summary><p class="muted">{% trans "بالبطاقة عن طريق ميسّر، والاشتراك يتجدد كل 30 يوم." %}</p></details>
     </section>
 
     {# ---------- Final call to action ---------- #}
     <section class="card accent cta">
-      <h2>جاهز ترتّب شغل فريقك؟</h2>
-      <p>سجّل شركتك الحين وادعُ أول موظف خلال دقيقة.</p>
+      <h2>{% trans "جاهز ترتّب شغل فريقك؟" %}</h2>
+      <p>{% trans "سجّل شركتك الحين وادعُ أول موظف خلال دقيقة." %}</p>
       <div class="inline">
-        <a class="btn secondary" href="{% url 'accounts:register' %}">سجّل شركتك مجاناً</a>
-        <a class="btn ghost on-accent" href="{% url 'accounts:login' %}">تسجيل الدخول</a>
+        <a class="btn secondary" href="{% url 'accounts:register' %}">{% trans "سجّل شركتك مجاناً" %}</a>
+        <a class="btn ghost on-accent" href="{% url 'accounts:login' %}">{% trans "تسجيل الدخول" %}</a>
       </div>
     </section>
 
     <footer class="site-footer muted small">
-      <span>© {% now "Y" %} devHive · منصة العمل الداخلية للشركات</span>
-      <span class="inline"><a href="#features">المميزات</a><a href="#pricing">الأسعار</a><a href="{% url 'accounts:login' %}">دخول</a></span>
+      <span>© {% now "Y" %} devHive · {% trans "منصة العمل الداخلية للشركات" %}</span>
+      <span class="inline"><a href="#features">{% trans "المميزات" %}</a><a href="#pricing">{% trans "الأسعار" %}</a><a href="{% url 'accounts:login' %}">{% trans "دخول" %}</a></span>
     </footer>
   </div>
 {% endblock %}

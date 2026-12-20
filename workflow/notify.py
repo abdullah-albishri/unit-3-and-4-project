@@ -12,7 +12,7 @@ def handlers_for(req):
     if status == Request.Status.PENDING_MANAGER:
         return [req.current_assignee]
     if status == Request.Status.PENDING_HR:
-        perm = "workflow.finalize_leave" if req.type == Request.Type.LEAVE else "workflow.issue_certificate"
+        perm = "workflow.issue_certificate" if req.type == Request.Type.CERTIFICATE else "workflow.finalize_leave"
         return list(users_with_perm(req.company, perm))
     if status == Request.Status.NEW:
         return list(users_with_perm(req.company, "workflow.handle_it"))

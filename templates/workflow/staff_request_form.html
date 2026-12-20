@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ request_title }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <a class="muted small" href="{% url 'workflow:new_request' %}">← {% trans "كل أنواع الطلبات" %}</a>
+  <section class="card staff-request-card">
+    <div><span class="eyebrow">{% trans "طلب موظف" %}</span><h1>{{ request_title }}</h1><p class="muted">{% trans "اكتب التفاصيل بوضوح لمساعدة المدير والموارد البشرية على مراجعة الطلب." %}</p></div>
+    <form class="form" method="post">
+      {% csrf_token %}
+      {% for field in form %}<div class="field{% if field.errors %} has-error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}{% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}</div>{% endfor %}
+      {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="inline"><button class="btn" type="submit">{% trans "إرسال للمراجعة" %}</button><a class="btn secondary" href="{% url 'workflow:new_request' %}">{% trans "رجوع" %}</a></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

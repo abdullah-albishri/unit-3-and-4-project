@@ -1,6 +1,6 @@
-<a class="req-item{% if r.status == 'waiting_employee' and r.created_by_id == request.user.id %} attention{% endif %}" href="{% url 'workflow:request_detail' r.pk %}">
+{% load i18n %}<a class="req-item{% if r.status == 'waiting_employee' and r.created_by_id == request.user.id %} attention{% endif %}" href="{% url 'workflow:request_detail' r.pk %}">
   <div class="req-top"><strong>{{ r.title }}</strong><span class="inline">
-    {% if r.priority == "high" and r.is_open %}<span class="badge high">أولوية عالية</span>{% endif %}
+    {% if r.priority == "high" and r.is_open %}<span class="badge high">{% trans "أولوية عالية" %}</span>{% endif %}
     <span class="badge {{ r.status_tone }}">{{ r.get_status_display }}</span>
   </span></div>
   <span class="muted small">{{ r.get_type_display }} · #{{ r.pk }}{% if show_owner %} · {{ r.created_by.get_full_name|default:r.created_by.username }}{% endif %} · {{ r.created_at|timesince }}</span>

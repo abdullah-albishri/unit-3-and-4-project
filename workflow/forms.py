@@ -4,6 +4,7 @@ from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from accounts.models import Employee
 
 from .models import LeaveDetails, Request
@@ -99,6 +100,46 @@ class CertificateForm(forms.Form):
 
     def title(self):
         return f"{self.cleaned_data['kind']} — {self.cleaned_data['addressed_to']}"
+
+
+class MonthlyReviewForm(forms.Form):
+    month = forms.DateField(label=_("شهر التقييم"), widget=forms.DateInput(attrs={"type": "month"}, format="%Y-%m"), input_formats=["%Y-%m"])
+    achievements = forms.CharField(label=_("أبرز إنجازاتك هذا الشهر"), widget=forms.Textarea)
+    challenges = forms.CharField(label=_("التحديات أو الدعم المطلوب"), required=False, widget=forms.Textarea)
+    goals = forms.CharField(label=_("أهداف الشهر القادم"), widget=forms.Textarea)
+
+
+class ResignationForm(forms.Form):
+    last_day = forms.DateField(label=_("آخر يوم عمل مقترح"), widget=forms.DateInput(attrs={"type": "date"}))
+    reason = forms.CharField(label=_("سبب الاستقالة"), widget=forms.Textarea)
+    handover = forms.CharField(label=_("خطة تسليم المهام"), required=False, widget=forms.Textarea)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["last_day"].widget.attrs["min"] = timezone.localdate().isoformat()
+
+    def clean_last_day(self):
+        value = self.cleaned_data["last_day"]
+        if value < timezone.localdate():
+            raise ValidationError(_("آخر يوم عمل يجب أن يكون اليوم أو في تاريخ مستقبلي."))
+        return value
+
+
+class TrainingForm(forms.Form):
+    course = forms.CharField(label=_("اسم الدورة أو المهارة"), max_length=150)
+    provider = forms.CharField(label=_("الجهة المقدمة"), max_length=150, required=False)
+    preferred_date = forms.DateField(label=_("التاريخ المقترح"), required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    goal = forms.CharField(label=_("كيف ستفيدك وتفيد الفريق؟"), widget=forms.Textarea)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["preferred_date"].widget.attrs["min"] = timezone.localdate().isoformat()
+
+    def clean_preferred_date(self):
+        value = self.cleaned_data.get("preferred_date")
+        if value and value < timezone.localdate():
+            raise ValidationError(_("اختر تاريخاً قادماً."))
+        return value
 
 
 class CommentForm(forms.Form):

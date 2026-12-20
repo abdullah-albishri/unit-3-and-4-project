@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Company, Department, Employee
 
@@ -21,9 +22,9 @@ MANAGE_PERM = "projects.manage_projects"
 
 class Project(models.Model):
     class Status(models.TextChoices):
-        ACTIVE = "active", "نشط"
-        ON_HOLD = "on_hold", "متوقف مؤقتاً"
-        COMPLETED = "completed", "مكتمل"
+        ACTIVE = "active", _("نشط")
+        ON_HOLD = "on_hold", _("متوقف مؤقتاً")
+        COMPLETED = "completed", _("مكتمل")
 
     company = models.ForeignKey(Company, models.CASCADE, related_name="projects", verbose_name="الشركة")
     name = models.CharField("اسم المشروع", max_length=150)
@@ -104,16 +105,16 @@ class TaskQuerySet(models.QuerySet):
 
 class Task(models.Model):
     class Status(models.TextChoices):
-        TODO = "todo", "للتنفيذ"
-        IN_PROGRESS = "in_progress", "قيد العمل"
-        REVIEW = "review", "بانتظار المراجعة"
-        DONE = "done", "مكتملة"
+        TODO = "todo", _("للتنفيذ")
+        IN_PROGRESS = "in_progress", _("قيد العمل")
+        REVIEW = "review", _("بانتظار المراجعة")
+        DONE = "done", _("مكتملة")
 
     class Priority(models.TextChoices):
-        LOW = "low", "منخفضة"
-        NORMAL = "normal", "عادية"
-        HIGH = "high", "عالية"
-        URGENT = "urgent", "عاجلة"
+        LOW = "low", _("منخفضة")
+        NORMAL = "normal", _("عادية")
+        HIGH = "high", _("عالية")
+        URGENT = "urgent", _("عاجلة")
 
     # Statuses the assignee may choose; only the manager may mark a task done
     ASSIGNEE_STATUSES = (Status.TODO, Status.IN_PROGRESS, Status.REVIEW)

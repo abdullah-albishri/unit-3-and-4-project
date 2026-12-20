@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import employee_required
 from accounts.models import Employee
 from accounts.utils import company_of, employee_of
-from .forms import ActionForm, CertificateForm, CommentForm, ITRequestForm, LeaveForm, apply_filters
+from .forms import ActionForm, CertificateForm, CommentForm, ITRequestForm, LeaveForm, MonthlyReviewForm, ResignationForm, TrainingForm, apply_filters
 from . import notify as notify_about
 from .models import Comment, LeaveDetails, Request
 
@@ -33,7 +33,7 @@ def queue_for(user, queryset):
     queryset = queryset.exclude(created_by=user).filter(status__in=Request.OPEN_STATUSES)
     queue = Q(current_assignee=user)
     if user.has_perm("workflow.finalize_leave"):
-        queue |= Q(type=Request.Type.LEAVE, status=Request.Status.PENDING_HR)
+        queue |= Q(type__in=[Request.Type.LEAVE, Request.Type.REVIEW, Request.Type.RESIGNATION, Request.Type.TRAINING], status=Request.Status.PENDING_HR)
     if user.has_perm("workflow.issue_certificate"):
         queue |= Q(type=Request.Type.CERTIFICATE, status=Request.Status.PENDING_HR)
     if user.has_perm("workflow.handle_it"):
@@ -182,6 +182,42 @@ def new_certificate(request):
         messages.success(request, "أُرسل طلب الشهادة للموارد البشرية.")
         return redirect(req.get_absolute_url())
     return render(request, "workflow/certificate_form.html", {"form": form})
+
+
+def _submit_staff_request(request, form_class, type_, title_builder, description_builder, success):
+    form = form_class(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        req = create_request(request.user, type_, title_builder(data), description_builder(data))
+        notify_about.request_created(req, request.user)
+        messages.success(request, success)
+        return redirect(req.get_absolute_url())
+    return render(request, "workflow/staff_request_form.html", {"form": form, "request_title": dict(Request.Type.choices)[type_]})
+
+
+@employee_required
+def new_review(request):
+    def description(data):
+        return f"الشهر: {data['month']:%Y-%m}\n\nالإنجازات:\n{data['achievements']}\n\nالتحديات والدعم المطلوب:\n{data['challenges'] or 'لا يوجد'}\n\nأهداف الشهر القادم:\n{data['goals']}"
+    return _submit_staff_request(request, MonthlyReviewForm, Request.Type.REVIEW,
+        lambda d: f"تقييم الأداء الشهري · {d['month']:%Y-%m}", description, "أُرسل طلب التقييم الشهري لمديرك.")
+
+
+@employee_required
+def new_resignation(request):
+    def description(data):
+        return f"آخر يوم عمل مقترح: {data['last_day']:%d/%m/%Y}\n\nالسبب:\n{data['reason']}\n\nتسليم المهام:\n{data['handover'] or 'سيتم التنسيق لاحقاً.'}"
+    return _submit_staff_request(request, ResignationForm, Request.Type.RESIGNATION,
+        lambda d: f"طلب استقالة · آخر يوم مقترح {d['last_day']:%d/%m/%Y}", description,
+        "أُرسل طلب الاستقالة للمراجعة. لن يتغير حسابك أو وضعك الوظيفي تلقائياً.")
+
+
+@employee_required
+def new_training(request):
+    def description(data):
+        return f"الدورة أو المهارة: {data['course']}\nالجهة المقدمة: {data['provider'] or 'غير محددة'}\nالتاريخ المقترح: {data['preferred_date'] or 'مرن'}\n\nالفائدة المتوقعة:\n{data['goal']}"
+    return _submit_staff_request(request, TrainingForm, Request.Type.TRAINING,
+        lambda d: f"طلب تدريب وتطوير · {d['course']}", description, "أُرسل طلب التدريب والتطوير لمديرك.")
 
 
 @employee_required
