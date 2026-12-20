@@ -12,7 +12,7 @@ from accounts.decorators import employee_required
 from accounts.utils import company_of
 from workflow.ai import suggest_reply, summarize
 from .forms import MessageForm, NewConversationForm
-from .models import Conversation, Message
+from .models import Conversation, Message, mark_read, with_unread
 
 
 def my_conversations(request):
@@ -38,8 +38,12 @@ def chat_page(request, pk=None):
     if query:
         conversations = conversations.filter(Q(name__icontains=query) | Q(participants__first_name__icontains=query) |
                                               Q(participants__last_name__icontains=query) | Q(participants__email__icontains=query)).distinct()
-    items = [(conversation, conversation.title_for(request.user), conversation.last_message()) for conversation in conversations]
     active = get_conversation(request, pk) if pk is not None else None
+    if active:
+        # Opening a conversation clears its unread badge
+        mark_read(active, request.user)
+    conversations = with_unread(conversations, request.user)
+    items = [(conversation, conversation.title_for(request.user), conversation.last_message()) for conversation in conversations]
     context = {"items": items, "active": active, "query": query, "message_form": MessageForm()}
     if active:
         context.update({"active_title": active.title_for(request.user),
@@ -50,7 +54,17 @@ def chat_page(request, pk=None):
 
 @employee_required
 def new_conversation(request):
-    form = NewConversationForm(request.POST or None, user=request.user)
+    initial = {}
+    department_id = request.GET.get("department", "")
+    if department_id.isdigit():
+        # "Group chat for this department" from the department page: everyone in it, ticked
+        department = company_of(request).departments.filter(pk=department_id).first()
+        if department:
+            initial = {
+                "name": f"قسم {department.name}",
+                "participants": get_user_model().objects.filter(employee__department=department).exclude(pk=request.user.pk),
+            }
+    form = NewConversationForm(request.POST or None, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         people = list(form.cleaned_data["participants"])
         if len(people) == 1:
@@ -79,6 +93,7 @@ def send_message(request, pk):
         return redirect("chat:detail", pk=pk)
     message = Message.objects.create(conversation=conversation, sender=request.user, text=form.cleaned_data["text"])
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=timezone.now())
+    mark_read(conversation, request.user)
     if request.headers.get("X-Requested-With") == "fetch":
         return JsonResponse({"message": message_json(message, request.user)})
     return redirect("chat:detail", pk=pk)
@@ -92,7 +107,9 @@ def poll_messages(request, pk):
         after = max(0, int(request.GET.get("after", "0")))
     except (TypeError, ValueError):
         after = 0
-    messages_qs = conversation.messages.filter(pk__gt=after).select_related("sender").order_by("pk")[:100]
+    messages_qs = list(conversation.messages.filter(pk__gt=after).select_related("sender").order_by("pk")[:100])
+    if messages_qs:
+        mark_read(conversation, request.user)
     return JsonResponse({"messages": [message_json(item, request.user) for item in messages_qs]})
 
 
@@ -112,3 +129,33 @@ def suggest_chat_reply(request, pk):
     visible_messages = conversation.messages.select_related("sender").order_by("created_at", "pk")
     lines = [f"{item.sender.get_full_name() or item.sender.email}: {item.text}" for item in visible_messages]
     return JsonResponse(suggest_reply(lines, request.user))
+
+
+@employee_required
+@require_POST
+def start_direct(request):
+    """The "مراسلة" button on a profile: open the 1-to-1 chat, creating it the first time."""
+    other = get_object_or_404(
+        get_user_model(), pk=request.POST.get("user_id") or 0, employee__company=company_of(request), is_active=True
+    )
+    if other.pk == request.user.pk:
+        return redirect("chat:list")
+    for conversation in my_conversations(request).filter(is_group=False).prefetch_related("participants"):
+        if {person.pk for person in conversation.participants.all()} == {request.user.pk, other.pk}:
+            return redirect("chat:detail", pk=conversation.pk)
+    with transaction.atomic():
+        conversation = Conversation.objects.create(company=company_of(request))
+        conversation.participants.add(request.user, other)
+    return redirect("chat:detail", pk=conversation.pk)
+
+
+@employee_required
+@require_POST
+def leave_group(request, pk):
+    conversation = get_conversation(request, pk)
+    if not conversation.is_group:
+        messages.error(request, "ما تقدر تطلع من محادثة خاصة.")
+        return redirect("chat:detail", pk=pk)
+    conversation.participants.remove(request.user)
+    messages.success(request, f"طلعت من «{conversation.name}».")
+    return redirect("chat:list")

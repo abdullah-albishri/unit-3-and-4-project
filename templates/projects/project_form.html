@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{% if project %}تعديل {{ project.name }}{% else %}مشروع جديد{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>{% if project %}تعديل «{{ project.name }}»{% else %}مشروع جديد{% endif %}</h1>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.description %}
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.department %}
+        {% include "partials/field.html" with field=form.owner %}
+      </div>
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.start_date %}
+        {% include "partials/field.html" with field=form.due_date %}
+        {% include "partials/field.html" with field=form.status %}
+      </div>
+
+      <fieldset class="field{% if form.members.errors %} has-error{% endif %}">
+        <legend>{{ form.members.label }} <span class="muted small">(اختياري)</span></legend>
+        <span class="help">{{ form.members.help_text }}</span>
+        <div class="check-grid">
+          {% for box in form.members %}
+            <label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="inline">
+        <button type="submit" class="btn">حفظ</button>
+        <a class="btn secondary" href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'projects:list' %}{% endif %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

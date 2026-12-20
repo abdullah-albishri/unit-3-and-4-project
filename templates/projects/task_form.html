@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}{% if task %}تعديل المهمة{% else %}مهمة جديدة{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <p class="muted small">مشروع «{{ project.name }}»</p>
+    <h1>{% if task %}تعديل المهمة{% else %}مهمة جديدة{% endif %}</h1>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.description %}
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.assignee %}
+        {% include "partials/field.html" with field=form.priority %}
+        {% include "partials/field.html" with field=form.due_date %}
+        {% if form.status %}{% include "partials/field.html" with field=form.status %}{% endif %}
+      </div>
+      <p class="muted small">المكلّف يوصله تنبيه في ديوان وعلى إيميله.</p>
+      <div class="inline">
+        <button type="submit" class="btn">حفظ</button>
+        {% if not task %}<button type="submit" name="another" value="1" class="btn secondary">حفظ وإضافة مهمة ثانية</button>{% endif %}
+        <a class="btn ghost" href="{% if task %}{{ task.get_absolute_url }}{% else %}{{ project.get_absolute_url }}{% endif %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

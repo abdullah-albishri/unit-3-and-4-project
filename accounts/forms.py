@@ -158,7 +158,8 @@ class EmployeeUpdateForm(forms.ModelForm):
 
     class Meta:
         model = Employee
-        fields = ["role", "department", "job_title", "leave_balance"]
+        fields = ["role", "department", "job_title", "phone", "leave_balance"]
+        widgets = {"phone": forms.TextInput(attrs={"dir": "ltr", "inputmode": "tel"})}
 
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
@@ -167,15 +168,32 @@ class EmployeeUpdateForm(forms.ModelForm):
 
 
 class DepartmentForm(forms.ModelForm):
-    """Create or edit a department. The view sets company."""
+    """Create or edit a department and choose who works in it. The view sets company."""
+
+    members = forms.ModelMultipleChoiceField(
+        label="موظفو القسم",
+        queryset=Employee.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="الموظف ينتمي لقسم واحد: اختياره هنا ينقله من قسمه الحالي.",
+    )
 
     class Meta:
         model = Department
-        fields = ["name", "manager"]
+        fields = ["name", "description", "manager"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, company, **kwargs):
         super().__init__(*args, **kwargs)
         self.company = company
+
+        members = self.fields["members"]
+        members.queryset = company.employees.select_related("user", "department").order_by("user__first_name")
+        members.label_from_instance = lambda e: (
+            f"{e.display_name}" + (f" (حالياً في {e.department.name})" if e.department_id and e.department_id != self.instance.pk else "")
+        )
+        if self.instance.pk:
+            members.initial = list(self.instance.employees.values_list("pk", flat=True))
 
         manager = self.fields["manager"]
         # Only this company's managers can run a department
@@ -193,3 +211,48 @@ class DepartmentForm(forms.ModelForm):
         if same_name.exists():
             raise forms.ValidationError("فيه قسم بنفس الاسم.")
         return name
+
+    def save(self, commit=True):
+        department = super().save(commit=commit)
+        if commit:
+            self.save_members()
+        return department
+
+    def save_members(self):
+        """Move the chosen employees into this department, and the unchecked ones out of it."""
+        chosen = [e.pk for e in self.cleaned_data.get("members", [])]
+        # update() skips Employee.save(), which is fine: the role groups don't change here
+        self.company.employees.filter(department=self.instance).exclude(pk__in=chosen).update(department=None)
+        self.company.employees.filter(pk__in=chosen).update(department=self.instance)
+
+
+class ProfileForm(forms.ModelForm):
+    """What every employee can change about themselves."""
+
+    first_name = forms.CharField(label="الاسم الأول", max_length=150)
+    last_name = forms.CharField(label="اسم العائلة", max_length=150, required=False)
+
+    class Meta:
+        model = Employee
+        fields = ["phone", "bio"]
+        widgets = {
+            "phone": forms.TextInput(attrs={"dir": "ltr", "inputmode": "tel", "placeholder": "05xxxxxxxx"}),
+            "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "عرّف زملاءك عليك: وش تشتغل عليه، خبراتك، وكيف يتواصلون معك."}),
+        }
+
+    field_order = ["first_name", "last_name", "phone", "bio"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].initial = self.instance.user.first_name
+        self.fields["last_name"].initial = self.instance.user.last_name
+
+    def save(self, commit=True):
+        employee = super().save(commit=False)
+        user = employee.user
+        user.first_name = self.cleaned_data["first_name"].strip()
+        user.last_name = self.cleaned_data["last_name"].strip()
+        if commit:
+            user.save(update_fields=["first_name", "last_name"])
+            employee.save()
+        return employee

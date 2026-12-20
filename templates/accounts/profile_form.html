@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}ملفي الشخصي{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <div class="inline">
+      <span class="avatar">{{ employee.initial }}</span>
+      <div>
+        <h1>ملفي الشخصي</h1>
+        <p class="muted small" dir="ltr">{{ employee.user.email }}</p>
+      </div>
+    </div>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.first_name %}
+        {% include "partials/field.html" with field=form.last_name %}
+      </div>
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.bio %}
+
+      <div class="card tight muted-card">
+        <span class="small"><strong>المسمى الوظيفي:</strong> {{ employee.job_title|default:"—" }} ·
+          <strong>القسم:</strong> {{ employee.department.name|default:"بدون قسم" }} ·
+          <strong>الدور:</strong> {{ employee.get_role_display }}</span>
+        <span class="muted small">هذي يغيّرها مديرك أو الموارد البشرية.</span>
+      </div>
+
+      <div class="inline">
+        <button type="submit" class="btn">حفظ</button>
+        <a class="btn secondary" href="{% url 'accounts:profile' employee.pk %}">عرض ملفي</a>
+        <a class="btn ghost" href="{% url 'accounts:change_password' %}">تغيير كلمة المرور</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

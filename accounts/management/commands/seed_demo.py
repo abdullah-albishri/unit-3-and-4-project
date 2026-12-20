@@ -23,6 +23,7 @@ from accounts.models import (
     ensure_role_groups,
 )
 from chat.models import Conversation, Message
+from projects.models import Project, Task, TaskComment
 from workflow.models import Comment, LeaveDetails, Request
 from workflow.views import create_request
 
@@ -92,7 +93,7 @@ class Command(BaseCommand):
     # -------------------------------------------------------------------------
 
     def add_employee(self, company, email, full_name, role, password,
-                     department=None, job_title="", leave_balance=21):
+                     department=None, job_title="", leave_balance=21, phone="", bio=""):
         """Create the user and the employee, and return the user fresh from the database."""
         first, _, last = full_name.partition(" ")
         user = User.objects.create_user(
@@ -105,6 +106,8 @@ class Command(BaseCommand):
             department=department,
             job_title=job_title,
             leave_balance=leave_balance,
+            phone=phone,
+            bio=bio,
         )
         # Reload: the user object caches permissions, and Employee.save() has just
         # added a group. A fresh object makes has_perm() in perform() see it.
@@ -147,21 +150,30 @@ class Command(BaseCommand):
             plan=Plan.objects.order_by("price").first(),  # the cheapest plan
             subscription_ends=today + timedelta(days=30),
         )
-        marketing = Department.objects.create(company=company, name="التسويق")
-        tech = Department.objects.create(company=company, name="التقنية")
-        Department.objects.create(company=company, name="الموارد البشرية")
+        marketing = Department.objects.create(
+            company=company, name="التسويق", description="الحملات الإعلانية، المحتوى، وحسابات التواصل الاجتماعي.")
+        tech = Department.objects.create(
+            company=company, name="التقنية", description="الأجهزة والشبكات والأنظمة الداخلية.")
+        hr_dept = Department.objects.create(
+            company=company, name="الموارد البشرية", description="التوظيف، الإجازات، وشؤون الموظفين.")
 
         khalid = self.add_employee(company, "manager@nukhba.test", "خالد الشمري", "manager", password,
-                                   marketing, "مدير التسويق")
+                                   marketing, "مدير التسويق", phone="0551234567",
+                                   bio="أدير فريق التسويق من 2021. أفضّل التواصل على ديوان قبل الجوال.")
         marketing.manager = khalid
         marketing.save(update_fields=["manager"])
 
-        nora = self.add_employee(company, "hr@nukhba.test", "نورة السبيعي", "hr", password)
-        faisal = self.add_employee(company, "it@nukhba.test", "فيصل الزهراني", "it", password, tech)
+        nora = self.add_employee(company, "hr@nukhba.test", "نورة السبيعي", "hr", password, hr_dept,
+                                 "أخصائية موارد بشرية", phone="0559876543")
+        faisal = self.add_employee(company, "it@nukhba.test", "فيصل الزهراني", "it", password, tech,
+                                   "مهندس دعم فني", phone="0541112233")
         sara = self.add_employee(company, "sara@nukhba.test", "سارة العتيبي", "staff", password,
-                                 marketing, leave_balance=18)
-        mohammed = self.add_employee(company, "mohammed@nukhba.test", "محمد القحطاني", "staff", password, marketing)
-        reem = self.add_employee(company, "reem@nukhba.test", "ريم الدوسري", "staff", password, marketing)
+                                 marketing, "مصممة جرافيك", leave_balance=18, phone="0532223344",
+                                 bio="مصممة هوية بصرية وحملات رقمية.")
+        mohammed = self.add_employee(company, "mohammed@nukhba.test", "محمد القحطاني", "staff", password,
+                                     marketing, "أخصائي تسويق رقمي", phone="0503334455")
+        reem = self.add_employee(company, "reem@nukhba.test", "ريم الدوسري", "staff", password,
+                                 marketing, "كاتبة محتوى")
 
         # Requests: a week from today, so the dates are always in the future
         start = today + timedelta(days=7)
@@ -197,6 +209,35 @@ class Command(BaseCommand):
                               "الإجازات السنوية تُطلب قبل أسبوعين على الأقل من خلال ديوان.", pinned=True)
         self.add_announcement(company, faisal, "تحديث كلمات المرور قبل الخميس",
                               "بيوصلكم تنبيه عند الدخول لأجهزتكم.")
+
+        # Projects and tasks handed out by the manager
+        campaign = Project.objects.create(
+            company=company, name="حملة يناير الإعلانية", department=marketing, owner=khalid,
+            description="إطلاق حملة بداية السنة على كل المنصات: تصاميم، محتوى، وإعلانات ممولة.",
+            start_date=today - timedelta(days=10), due_date=today + timedelta(days=14),
+        )
+        campaign.members.add(khalid, sara, mohammed, reem)
+        for title, person, status, priority, due in [
+            ("تصميم بوسترات الحملة", sara, "done", "high", -3),
+            ("كتابة نصوص الإعلانات", reem, "review", "normal", 1),
+            ("إعداد الإعلانات الممولة على سناب", mohammed, "in_progress", "high", 3),
+            ("تقرير أداء الأسبوع الأول", mohammed, "todo", "normal", 12),
+            ("فيديو قصير للحملة", sara, "in_progress", "urgent", -1),
+            ("جدولة منشورات تويتر", reem, "todo", "low", 6),
+        ]:
+            Task.objects.create(project=campaign, title=title, assignee=person, created_by=khalid,
+                                status=status, priority=priority, due_date=today + timedelta(days=due))
+        task = campaign.tasks.get(title="كتابة نصوص الإعلانات")
+        TaskComment.objects.create(task=task, author=reem, text="خلصت المسودة الأولى، أرسلتها للمراجعة.")
+
+        website = Project.objects.create(
+            company=company, name="تحديث موقع الشركة", owner=khalid,
+            description="صفحة رئيسية جديدة وتحسين السرعة.", due_date=today + timedelta(days=30),
+        )
+        Task.objects.create(project=website, title="ترحيل الاستضافة", assignee=faisal, created_by=khalid,
+                            priority="high", due_date=today + timedelta(days=9))
+        Task.objects.create(project=website, title="محتوى صفحة من نحن", assignee=reem, created_by=khalid,
+                            due_date=today + timedelta(days=15))
 
         # Chats
         self.add_conversation(company, [khalid, sara], [

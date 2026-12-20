@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}التنبيهات{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>التنبيهات</h1>
+      <p class="muted">كل جديد يخصك: مهام، طلبات، إعلانات.</p>
+    </div>
+    <div class="inline">
+      <div class="segmented" role="group" aria-label="عرض">
+        <a href="{% url 'notifications:list' %}"{% if not only_unread %} class="active" aria-current="page"{% endif %}>الكل</a>
+        <a href="?filter=unread"{% if only_unread %} class="active" aria-current="page"{% endif %}>غير المقروءة</a>
+      </div>
+      {% if unread_notifications %}
+        <form method="post" action="{% url 'notifications:read_all' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn secondary sm">تعليم الكل كمقروء</button>
+        </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="card">
+    {% if notifications %}
+      <ul class="list">
+        {% for n in notifications %}
+          <li>
+            <a class="notif{% if not n.is_read %} unread{% endif %}" href="{% url 'notifications:open' n.pk %}">
+              <span class="notif-kind kind-{{ n.kind }}" aria-hidden="true">{{ n.get_kind_display|first }}</span>
+              <span class="stack tight">
+                <strong>{{ n.title }}</strong>
+                {% if n.body %}<span class="muted small clamp">{{ n.body }}</span>{% endif %}
+                <span class="muted small">{{ n.get_kind_display }}{% if n.actor %} · {{ n.actor.get_full_name|default:n.actor.email }}{% endif %} · منذ {{ n.created_at|timesince }}</span>
+              </span>
+              {% if not n.is_read %}<span class="dot-new"><span class="sr-only">جديد</span></span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">
+        {% if only_unread %}قرأت كل شيء 👌{% else %}ما وصلك أي تنبيه للحين.{% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

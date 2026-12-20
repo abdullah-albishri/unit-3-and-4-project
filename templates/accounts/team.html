@@ -78,13 +78,14 @@
   <section class="card">
     <div class="card-head">
       <h2>الأقسام</h2>
+      <a class="btn secondary sm" href="{% url 'accounts:departments' %}">كل الأقسام</a>
     </div>
 
     {% if departments %}
       <div class="grid">
         {% for dept in departments %}
           <div class="card tight">
-            <strong>{{ dept.name }}</strong>
+            <a href="{% url 'accounts:department_detail' dept.pk %}"><strong>{{ dept.name }}</strong></a>
             <span class="muted small">
               {{ dept.size }} موظف ·
               المدير: {% if dept.manager %}{{ dept.manager.get_full_name|default:dept.manager.email }}{% else %}بدون مدير{% endif %}
@@ -128,9 +129,11 @@
           <thead>
             <tr>
               <th scope="col">الموظف</th>
+              <th scope="col">المسمى الوظيفي</th>
+              <th scope="col">الجوال</th>
               <th scope="col">الدور</th>
               <th scope="col">القسم</th>
-              <th scope="col">رصيد الإجازات</th>
+              {% if can_manage %}<th scope="col">رصيد الإجازات</th>{% endif %}
               {% if can_manage %}<th scope="col"><span class="sr-only">إجراءات</span></th>{% endif %}
             </tr>
           </thead>
@@ -138,17 +141,19 @@
             {% for emp in employees %}
               <tr>
                 <td>
-                  <div class="inline">
+                  <a class="inline plain" href="{% url 'accounts:profile' emp.pk %}">
                     <span class="avatar sm">{{ emp.initial }}</span>
                     <div>
                       <strong>{{ emp.display_name }}</strong>
                       <div class="muted small" dir="ltr">{{ emp.user.email }}</div>
                     </div>
-                  </div>
+                  </a>
                 </td>
+                <td>{{ emp.job_title|default:"—" }}</td>
+                <td>{% if emp.phone %}<a dir="ltr" href="tel:{{ emp.phone|cut:' ' }}">{{ emp.phone }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
                 <td>{{ emp.get_role_display }}</td>
                 <td>{{ emp.department.name|default:"بدون قسم" }}</td>
-                <td>{{ emp.leave_balance }} يوم</td>
+                {% if can_manage %}<td>{{ emp.leave_balance }} يوم</td>{% endif %}
                 {% if can_manage %}
                   <td><a class="btn ghost sm" href="{% url 'accounts:edit_employee' emp.pk %}">تعديل</a></td>
                 {% endif %}

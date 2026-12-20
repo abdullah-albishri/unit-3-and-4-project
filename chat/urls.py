@@ -10,4 +10,6 @@ urlpatterns = [
     path("<int:pk>/messages/", views.poll_messages, name="messages"),
     path("<int:pk>/summarize/", views.summarize_chat, name="summarize"),
     path("<int:pk>/suggest/", views.suggest_chat_reply, name="suggest"),
+    path("<int:pk>/leave/", views.leave_group, name="leave"),
+    path("direct/", views.start_direct, name="direct"),
 ]

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}{{ a.title }}{% endblock %}
+
+{% block content %}
+  <nav class="inline small"><a href="{% url 'announcements:list' %}">الإعلانات</a><span class="muted">/ {{ a.title }}</span></nav>
+
+  <div class="row">
+    <article class="card grow">
+      <div class="inline">
+        {% if a.pinned %}<span class="badge warning">📌 مثبّت</span>{% endif %}
+        <span class="badge muted">{{ a.audience_label }}</span>
+      </div>
+      <h1>{{ a.title }}</h1>
+      <p class="muted small">
+        {{ a.author.get_full_name|default:a.author.email|default:"—" }} · {{ a.created_at|date:"d/m/Y H:i" }}
+        {% if a.updated_at|date:"YmdHi" != a.created_at|date:"YmdHi" %} · (معدّل){% endif %}
+      </p>
+      <div class="pre-line announcement-body">{{ a.body }}</div>
+      {% if can_edit or can_delete %}
+        <div class="inline">
+          {% if can_edit %}<a class="btn secondary sm" href="{% url 'announcements:edit' a.pk %}">تعديل</a>{% endif %}
+          {% if can_delete %}<a class="btn danger sm" href="{% url 'announcements:delete' a.pk %}">حذف</a>{% endif %}
+        </div>
+      {% endif %}
+    </article>
+
+    {% if readers is not None %}
+      <aside class="card side">
+        <h2>مين قرأه؟</h2>
+        <p class="muted small">{{ readers|length }} قرأوه · {{ not_read|length }} ما قرأوه للحين</p>
+        {% if not_read %}
+          <strong class="small">ما قرأوه</strong>
+          <ul class="plain-list small">{% for u in not_read %}<li>{{ u.get_full_name|default:u.email }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if readers %}
+          <strong class="small">قرأوه</strong>
+          <ul class="plain-list small muted">{% for u in readers %}<li>✓ {{ u.get_full_name|default:u.email }}</li>{% endfor %}</ul>
+        {% endif %}
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}مهامي{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>مهامي</h1>
+      <p class="muted">المهام اللي كلّفك فيها مديرك، مرتبة حسب الأهم.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="عرض">
+      <a href="?show=open"{% if show == "open" %} class="active" aria-current="page"{% endif %}>المفتوحة</a>
+      <a href="?show=done"{% if show == "done" %} class="active" aria-current="page"{% endif %}>المكتملة</a>
+    </div>
+  </header>
+
+  {% if show == "open" %}
+    {% for label, tone, items in groups %}
+      <section class="card">
+        <div class="card-head"><h2{% if tone == "danger" %} class="text-danger"{% endif %}>{{ label }}</h2><span class="count">{{ items|length }}</span></div>
+        <div class="task-list">
+          {% for task in items %}{% include "projects/_task_card.html" with show_project=True %}{% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      <div class="empty">ما عندك مهام مفتوحة. 🎉</div>
+    {% endfor %}
+  {% else %}
+    <section class="card">
+      {% if tasks %}
+        <div class="task-list">
+          {% for task in tasks %}{% include "projects/_task_card.html" with show_project=True %}{% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">ما خلصت أي مهمة للحين.</div>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

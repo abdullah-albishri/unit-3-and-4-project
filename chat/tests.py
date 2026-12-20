@@ -93,3 +93,47 @@ class ChatViewTests(TestCase):
         group = Conversation.objects.get(name="Project team")
         self.assertTrue(group.is_group)
         self.assertEqual(group.participants.count(), 3)
+
+
+class ChatUnreadAndDirectTests(TestCase):
+    """Unread badges, the profile "مراسلة" button and leaving a group."""
+
+    def setUp(self):
+        from projects.tests import make_user
+
+        self.company = Company.objects.create(name="A")
+        self.a = make_user(self.company, "a")
+        self.b = make_user(self.company, "b")
+        self.outsider = make_user(Company.objects.create(name="B"), "z")
+
+    def test_direct_chat_is_reused_and_unread_clears_when_read(self):
+        from .models import unread_conversations_count
+
+        self.client.force_login(self.a)
+        response = self.client.post(reverse("chat:direct"), {"user_id": self.b.pk})
+        conversation = Conversation.objects.get()
+        self.assertRedirects(response, reverse("chat:detail", args=[conversation.pk]))
+        self.client.post(reverse("chat:direct"), {"user_id": self.b.pk})
+        self.assertEqual(Conversation.objects.count(), 1)
+
+        self.client.post(reverse("chat:send", args=[conversation.pk]), {"text": "hi"}, HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(unread_conversations_count(self.b), 1)
+        self.assertEqual(unread_conversations_count(self.a), 0)
+
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.get(reverse("notifications:count")).json()["chat"], 1)
+        self.client.get(reverse("chat:detail", args=[conversation.pk]))
+        self.assertEqual(unread_conversations_count(self.b), 0)
+
+    def test_cannot_start_chat_with_another_company(self):
+        self.client.force_login(self.a)
+        response = Client(raise_request_exception=False)
+        response.force_login(self.a)
+        self.assertEqual(response.post(reverse("chat:direct"), {"user_id": self.outsider.pk}).status_code, 404)
+
+    def test_leave_group(self):
+        group = Conversation.objects.create(company=self.company, is_group=True, name="G")
+        group.participants.add(self.a, self.b)
+        self.client.force_login(self.a)
+        self.client.post(reverse("chat:leave", args=[group.pk]))
+        self.assertFalse(group.participants.filter(pk=self.a.pk).exists())

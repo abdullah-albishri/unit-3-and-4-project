@@ -14,6 +14,7 @@ from accounts.decorators import employee_required
 from accounts.models import Employee
 from accounts.utils import company_of, employee_of
 from .forms import ActionForm, CertificateForm, CommentForm, ITRequestForm, LeaveForm, apply_filters
+from . import notify as notify_about
 from .models import Comment, LeaveDetails, Request
 
 
@@ -78,6 +79,28 @@ def dashboard(request):
             request__company=company, request__status=Request.Status.APPROVED,
             start_date__lte=today + timedelta(days=6), end_date__gte=today,
         ).select_related("request__created_by", "request__created_by__employee")
+    # Work and news, for everyone
+    from announcements.models import Announcement, AnnouncementRead
+    from projects.models import Project, Task
+
+    my_tasks = Task.objects.filter(assignee=request.user, project__company=company).open().select_related("project")
+    context["my_tasks"] = sorted(my_tasks, key=lambda t: (not t.is_overdue(), t.due_date is None, t.due_date))[:5]
+    context["my_tasks_count"] = my_tasks.count()
+    context["my_overdue_count"] = my_tasks.overdue().count()
+    read = AnnouncementRead.objects.filter(user=request.user).values("announcement_id")
+    context["announcements"] = (
+        Announcement.objects.visible_to(request.user).select_related("author")[:3]
+    )
+    context["read_announcements"] = set(read.values_list("announcement_id", flat=True))
+    if request.user.has_perm("projects.manage_projects"):
+        projects = list(Project.objects.filter(company=company, status=Project.Status.ACTIVE)[:4])
+        for project in projects:
+            project.counts = project.task_counts()
+        context["active_projects"] = projects
+        context["review_tasks"] = (
+            Task.objects.filter(project__company=company, status=Task.Status.REVIEW)
+            .select_related("assignee", "project")[:5]
+        )
     return render(request, "workflow/dashboard.html", context)
 
 
@@ -132,6 +155,7 @@ def new_leave(request):
         with transaction.atomic():
             req = create_request(request.user, Request.Type.LEAVE, title, data["description"])
             LeaveDetails.objects.create(request=req, start_date=data["start_date"], end_date=data["end_date"], leave_type=data["leave_type"])
+            notify_about.request_created(req, request.user)
         messages.success(request, f"أُرسل طلب الإجازة. حالته الحين: {req.get_status_display()}")
         return redirect(req.get_absolute_url())
     return render(request, "workflow/leave_form.html", {"form": form, "employee": employee})
@@ -143,6 +167,7 @@ def new_it(request):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         req = create_request(request.user, Request.Type.IT, data["title"], data["description"], data["priority"], data.get("attachment"))
+        notify_about.request_created(req, request.user)
         messages.success(request, "أُرسل البلاغ لفريق تقنية المعلومات.")
         return redirect(req.get_absolute_url())
     return render(request, "workflow/it_form.html", {"form": form})
@@ -153,6 +178,7 @@ def new_certificate(request):
     form = CertificateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         req = create_request(request.user, Request.Type.CERTIFICATE, form.title(), form.cleaned_data["description"])
+        notify_about.request_created(req, request.user)
         messages.success(request, "أُرسل طلب الشهادة للموارد البشرية.")
         return redirect(req.get_absolute_url())
     return render(request, "workflow/certificate_form.html", {"form": form})
@@ -180,6 +206,7 @@ def add_comment(request, pk):
         if form.is_valid():
             Comment.objects.create(request=req, author=request.user, text=form.cleaned_data["text"])
             req.employee_replied(request.user)
+            notify_about.request_commented(req, request.user, form.cleaned_data["text"])
             messages.success(request, "أُضيف تعليقك.")
         else:
             messages.error(request, "التعليق فاضي.")
@@ -195,6 +222,7 @@ def perform_action(request, pk):
         action = form.cleaned_data["action"]
         try:
             req.perform(action, request.user, form.cleaned_data["note"], form.cleaned_data.get("file"))
+            notify_about.request_moved(req, request.user, form.cleaned_data["note"])
             messages.success(request, f"تم: {req.ACTION_LABELS.get(action, action)}. الحالة الحين: {req.get_status_display()}")
         except ValidationError as error:
             for message in error.messages:
