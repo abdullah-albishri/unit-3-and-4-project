@@ -40,3 +40,52 @@ class ChatTests(TestCase):
         self.conversation.is_group = True
         self.conversation.name = "Engineering"
         self.assertEqual(self.conversation.title_for(self.user), "Engineering")
+
+
+class ChatViewTests(TestCase):
+    def setUp(self):
+        from django.urls import reverse
+        from projects.tests import make_user
+
+        self.reverse = reverse
+        self.company = Company.objects.create(name="A")
+        self.a = make_user(self.company, "a")
+        self.b = make_user(self.company, "b")
+        self.outsider = make_user(Company.objects.create(name="B"), "z")
+
+    def test_direct_chat_send_poll_and_unread(self):
+        from .models import unread_conversations_count
+
+        self.client.force_login(self.a)
+        response = self.client.post(self.reverse("chat:direct"), {"user_id": self.b.pk})
+        conversation = Conversation.objects.get()
+        self.assertRedirects(response, self.reverse("chat:conversation", args=[conversation.pk]))
+        # Same pair again opens the same conversation
+        self.client.post(self.reverse("chat:direct"), {"user_id": self.b.pk})
+        self.assertEqual(Conversation.objects.count(), 1)
+
+        data = self.client.post(self.reverse("chat:send", args=[conversation.pk]), {"text": "<b>hi</b>"},
+                                HTTP_X_REQUESTED_WITH="fetch").json()
+        self.assertEqual(data["message"]["text"], "<b>hi</b>")
+        self.assertEqual(unread_conversations_count(self.b), 1)
+        self.assertEqual(unread_conversations_count(self.a), 0)
+
+        self.client.force_login(self.b)
+        polled = self.client.get(self.reverse("chat:poll", args=[conversation.pk]) + "?after=0").json()
+        self.assertEqual(len(polled["messages"]), 1)
+        self.assertEqual(unread_conversations_count(self.b), 0)
+        page = self.client.get(self.reverse("chat:conversation", args=[conversation.pk]))
+        self.assertContains(page, "&lt;b&gt;hi&lt;/b&gt;")
+
+    def test_cannot_chat_across_companies_or_read_others(self):
+        self.client.force_login(self.a)
+        self.assertEqual(self.client.post(self.reverse("chat:direct"), {"user_id": self.outsider.pk}).status_code, 404)
+        conversation = Conversation.objects.create(company=self.company)
+        conversation.participants.add(self.b)
+        self.assertEqual(self.client.get(self.reverse("chat:conversation", args=[conversation.pk])).status_code, 404)
+
+    def test_group_create(self):
+        self.client.force_login(self.a)
+        self.client.post(self.reverse("chat:new_group"), {"name": "Team", "participants": [self.b.pk]})
+        group = Conversation.objects.get(is_group=True)
+        self.assertEqual(set(group.participants.values_list("pk", flat=True)), {self.a.pk, self.b.pk})

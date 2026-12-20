@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static diwan %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
@@ -19,18 +19,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% versioned_static 'css/style.css' %}">
 </head>
 <body>
   <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
 
   <header class="topbar">
     <div class="inline">
-      <a class="brand" href="{% if me %}{% url 'workflow:dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">
+      <a class="brand" href="{% if me %}{% url 'workflow:dashboard' %}{% else %}{% url 'accounts:landing' %}{% endif %}">
         <span class="brand-mark">د</span><span class="brand-name">ديوان</span>
       </a>
       {% if me %}<span class="chip">{{ me.company.name }}</span>{% endif %}
     </div>
+
+    {% if not me %}
+      <nav class="public-nav" aria-label="أقسام الصفحة">
+        <a href="{% url 'accounts:landing' %}#features">المميزات</a>
+        <a href="{% url 'accounts:landing' %}#how">كيف يشتغل</a>
+        <a href="{% url 'accounts:landing' %}#pricing">الأسعار</a>
+        <a href="{% url 'accounts:landing' %}#faq">الأسئلة</a>
+      </nav>
+    {% endif %}
 
     <div class="topbar-actions">
       <button type="button" class="btn secondary icon" data-theme-toggle aria-pressed="false" aria-label="التبديل للوضع الداكن">
@@ -44,20 +53,27 @@
       </button>
 
       {% if me %}
-        <div class="user-chip">
+        <a class="btn secondary icon bell" href="{% url 'notifications:list' %}" data-bell
+           aria-label="التنبيهات{% if unread_notifications %} ({{ unread_notifications }} غير مقروءة){% endif %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+          </svg>
+          <span class="bell-count" data-badge="notifications"{% if not unread_notifications %} hidden{% endif %}>{{ unread_notifications }}</span>
+        </a>
+        <a class="user-chip plain" href="{% url 'accounts:profile' me.pk %}" title="ملفي الشخصي">
           <span class="avatar">{{ me.initial }}</span>
           <span class="who">
             <strong>{{ me.display_name }}</strong>
-            <small>{{ me.get_role_display }}{% if me.department %} · {{ me.department.name }}{% endif %}</small>
+            <small>{{ me.job_title|default:me.get_role_display }}{% if me.department %} · {{ me.department.name }}{% endif %}</small>
           </span>
-        </div>
+        </a>
         {# Logout changes state, so it is a POST with a CSRF token, not a link #}
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
           <button type="submit" class="btn secondary sm">خروج</button>
         </form>
       {% else %}
-        <a class="btn secondary sm" href="{% url 'accounts:login' %}">دخول</a>
+        <a class="btn ghost sm" href="{% url 'accounts:login' %}">دخول</a>
         <a class="btn sm" href="{% url 'accounts:register' %}">سجّل شركتك</a>
       {% endif %}
     </div>
@@ -68,14 +84,22 @@
     <div class="shell">
       <nav class="sidenav" aria-label="القائمة الرئيسية">
         <a href="{% url 'workflow:dashboard' %}"{% if ns == "workflow" and page == "dashboard" %} class="active" aria-current="page"{% endif %}>الرئيسية</a>
+        <a href="{% url 'projects:my_tasks' %}"{% if ns == "projects" and page == "my_tasks" %} class="active" aria-current="page"{% endif %}>مهامي{% if open_tasks_count %} <span class="count">{{ open_tasks_count }}</span>{% endif %}</a>
+        <a href="{% url 'projects:list' %}"{% if ns == "projects" and page != "my_tasks" %} class="active" aria-current="page"{% endif %}>المشاريع</a>
+        <span class="nav-sep" aria-hidden="true"></span>
         <a href="{% url 'workflow:new_request' %}"{% if ns == "workflow" and page == "new_request" %} class="active" aria-current="page"{% endif %}>طلب جديد</a>
         <a href="{% url 'workflow:my_requests' %}"{% if ns == "workflow" and page == "my_requests" %} class="active" aria-current="page"{% endif %}>طلباتي</a>
         {% if me.role != "staff" %}
           <a href="{% url 'workflow:inbox' %}"{% if ns == "workflow" and page == "inbox" %} class="active" aria-current="page"{% endif %}>الطلبات الواردة</a>
         {% endif %}
-        <a href="{% url 'chat:list' %}"{% if ns == "chat" and page == "list" %} class="active" aria-current="page"{% endif %}>المحادثات</a>
-        <a href="{% url 'announcements:list' %}"{% if ns == "announcements" and page == "list" %} class="active" aria-current="page"{% endif %}>الإعلانات</a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <a href="{% url 'chat:list' %}"{% if ns == "chat" %} class="active" aria-current="page"{% endif %}>المحادثات <span class="count" data-badge="chat"{% if not unread_chats %} hidden{% endif %}>{{ unread_chats }}</span></a>
+        <a href="{% url 'announcements:list' %}"{% if ns == "announcements" %} class="active" aria-current="page"{% endif %}>الإعلانات{% if unread_announcements %} <span class="count">{{ unread_announcements }}</span>{% endif %}</a>
+        <a href="{% url 'notifications:list' %}"{% if ns == "notifications" %} class="active" aria-current="page"{% endif %}>التنبيهات</a>
+        <span class="nav-sep" aria-hidden="true"></span>
         <a href="{% url 'accounts:team' %}"{% if ns == "accounts" and page == "team" %} class="active" aria-current="page"{% endif %}>الفريق</a>
+        <a href="{% url 'accounts:departments' %}"{% if ns == "accounts" and page in "departments department_detail department_create department_edit" %} class="active" aria-current="page"{% endif %}>الأقسام</a>
+        <a href="{% url 'accounts:my_profile' %}"{% if ns == "accounts" and page == "my_profile" %} class="active" aria-current="page"{% endif %}>ملفي</a>
         {% if me.role == "manager" %}
           <a href="{% url 'accounts:billing' %}"{% if ns == "accounts" and page == "billing" %} class="active" aria-current="page"{% endif %}>الاشتراك</a>
         {% endif %}
@@ -103,7 +127,7 @@
     </main>
   {% endif %}
 
-  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% versioned_static 'js/app.js' %}"{% if me %} data-badges-url="{% url 'notifications:count' %}"{% endif %}></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

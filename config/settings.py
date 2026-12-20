@@ -6,6 +6,7 @@ No secret value is ever written in this file.
 """
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -58,6 +59,8 @@ INSTALLED_APPS = [
     "workflow",
     "chat",
     "announcements",
+    "projects",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -93,6 +96,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # Makes {{ me }} (the logged-in Employee) available in every template
                 "accounts.context_processors.current_employee",
+                # Unread counts for the bell and the side menu
+                "notifications.context_processors.badges",
             ],
         },
     },
@@ -158,7 +163,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "workflow:dashboard"
-LOGOUT_REDIRECT_URL = "accounts:login"
+LOGOUT_REDIRECT_URL = "accounts:landing"
 
 # A form with a missing or expired CSRF token shows our friendly 403 page
 CSRF_FAILURE_VIEW = "config.views.csrf_failure"
@@ -197,6 +202,15 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
 else:
     # No account configured: print emails in the terminal instead
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+EMAIL_TIMEOUT = 15
+
+# Links inside notification emails point here (no request is available to build them)
+SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
+
+# Send notification emails in a background thread so pages don't wait for Gmail.
+# Tests send them right away so they can check django.core.mail.outbox.
+EMAIL_ASYNC = "test" not in sys.argv
 
 
 # =============================================================================

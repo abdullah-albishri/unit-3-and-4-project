@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}المشاريع{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>المشاريع</h1>
+      <p class="muted">{% if can_create %}خطّط الشغل، وزّع المهام، وتابع التقدم.{% else %}المشاريع اللي أنت عضو فيها.{% endif %}</p>
+    </div>
+    <div class="inline">
+      <a class="btn secondary" href="{% url 'projects:my_tasks' %}">مهامي</a>
+      {% if can_create %}<a class="btn" href="{% url 'projects:create' %}">مشروع جديد</a>{% endif %}
+    </div>
+  </header>
+
+  <div class="segmented" role="group" aria-label="فلترة حسب الحالة">
+    <a href="{% url 'projects:list' %}"{% if not status %} class="active" aria-current="page"{% endif %}>الكل</a>
+    {% for value, label in status_choices %}
+      <a href="?status={{ value }}"{% if status == value %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if projects %}
+    <div class="grid wide">
+      {% for p in projects %}
+        <a class="tile project-tile" href="{{ p.get_absolute_url }}">
+          <div class="req-top">
+            <strong>{{ p.name }}</strong>
+            <span class="badge {% if p.status == 'completed' %}success{% elif p.status == 'on_hold' %}muted{% else %}info{% endif %}">{{ p.get_status_display }}</span>
+          </div>
+          {% if p.description %}<span class="muted small clamp">{{ p.description }}</span>{% endif %}
+          <div class="progress" role="progressbar" aria-valuenow="{{ p.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة الإنجاز">
+            <span style="inline-size: {{ p.percent }}%"></span>
+          </div>
+          <span class="muted small">
+            {{ p.done }} من {{ p.total }} مهام · {{ p.percent }}%
+            {% if p.department %} · {{ p.department.name }}{% endif %}
+            {% if p.due_date %} · <span{% if p.is_overdue %} class="text-danger"{% endif %}>التسليم {{ p.due_date|date:"d/m/Y" }}</span>{% endif %}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      {% if can_create %}
+        ما فيه مشاريع للحين. ابدأ بمشروع وأضف له مهام ووزعها على الفريق.
+        <a class="btn soft sm" href="{% url 'projects:create' %}">أنشئ أول مشروع</a>
+      {% else %}
+        ما انضفت لأي مشروع للحين.
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if workload %}
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>توزيع المهام على الفريق</h2>
+          <p class="muted small">شوف مين مضغوط ومين عنده مساحة قبل ما تكلّف أحد.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">الموظف</th>
+              <th scope="col">القسم</th>
+              <th scope="col">مهام مفتوحة</th>
+              <th scope="col">بانتظار المراجعة</th>
+              <th scope="col">متأخرة</th>
+              <th scope="col">مكتملة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for person in workload %}
+              <tr>
+                <td>
+                  <a class="inline plain" href="{% url 'accounts:profile' person.employee.pk %}">
+                    <span class="avatar sm">{{ person.employee.initial }}</span>
+                    <strong>{{ person.get_full_name|default:person.email }}</strong>
+                  </a>
+                </td>
+                <td>{{ person.employee.department.name|default:"—" }}</td>
+                <td>
+                  <span class="load load-{% if person.open_count >= 6 %}high{% elif person.open_count >= 3 %}mid{% else %}low{% endif %}">{{ person.open_count }}</span>
+                </td>
+                <td>{{ person.review_count }}</td>
+                <td>{% if person.overdue_count %}<span class="badge high">{{ person.overdue_count }}</span>{% else %}0{% endif %}</td>
+                <td>{{ person.done_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

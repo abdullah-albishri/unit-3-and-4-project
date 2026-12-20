@@ -10,10 +10,20 @@
       {% csrf_token %}
       {% include "partials/form_errors.html" %}
       {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.description %}
       {% include "partials/field.html" with field=form.manager %}
+      <fieldset class="field">
+        <legend>{{ form.members.label }} <span class="muted small">(اختياري)</span></legend>
+        <span class="help">{{ form.members.help_text }}</span>
+        <div class="check-grid">
+          {% for box in form.members %}
+            <label class="check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
       <div class="inline">
         <button type="submit" class="btn">حفظ</button>
-        <a class="btn secondary" href="{% url 'accounts:team' %}">إلغاء</a>
+        <a class="btn secondary" href="{% if department %}{% url 'accounts:department_detail' department.pk %}{% else %}{% url 'accounts:departments' %}{% endif %}">إلغاء</a>
       </div>
     </form>
   </div>

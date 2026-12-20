@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+  <nav class="inline small"><a href="{% url 'projects:list' %}">المشاريع</a><span class="muted">/ {{ project.name }}</span></nav>
+
+  <header class="page-head">
+    <div class="stack tight">
+      <div class="inline">
+        <h1>{{ project.name }}</h1>
+        <span class="badge {% if project.status == 'completed' %}success{% elif project.status == 'on_hold' %}muted{% else %}info{% endif %}">{{ project.get_status_display }}</span>
+      </div>
+      <p class="muted">
+        {% if project.owner %}المسؤول: {{ project.owner.get_full_name|default:project.owner.email }}{% endif %}
+        {% if project.department %} · قسم {{ project.department.name }}{% endif %}
+        {% if project.due_date %} · <span{% if project.is_overdue %} class="text-danger"{% endif %}>التسليم {{ project.due_date|date:"d/m/Y" }}</span>{% endif %}
+      </p>
+    </div>
+    {% if can_manage %}
+      <div class="inline">
+        <a class="btn" href="{% url 'projects:task_create' project.pk %}">+ مهمة جديدة</a>
+        <a class="btn secondary sm" href="{% url 'projects:edit' project.pk %}">تعديل</a>
+        <a class="btn ghost sm" href="{% url 'projects:delete' project.pk %}">حذف</a>
+      </div>
+    {% endif %}
+  </header>
+
+  {% if project.description %}<p class="pre-line">{{ project.description }}</p>{% endif %}
+
+  {# ---------- Progress summary ---------- #}
+  <div class="grid stats">
+    <div class="card tight"><span class="muted small">نسبة الإنجاز</span><span class="big-number">{{ counts.percent }}%</span>
+      <div class="progress"><span style="inline-size: {{ counts.percent }}%"></span></div></div>
+    <div class="card tight"><span class="muted small">كل المهام</span><span class="big-number">{{ counts.total }}</span></div>
+    <div class="card tight"><span class="muted small">بانتظار المراجعة</span><span class="big-number">{{ counts.review }}</span></div>
+    <div class="card tight"><span class="muted small">متأخرة</span><span class="big-number{% if counts.overdue %} text-danger{% endif %}">{{ counts.overdue }}</span></div>
+  </div>
+
+  {# ---------- How tasks move, explained for this person's role ---------- #}
+  {% if can_manage %}
+    <ol class="flow" aria-label="طريقة العمل">
+      <li>أضف مهمة واختر المكلّف وموعد التسليم. يوصله تنبيه وإيميل.</li>
+      <li>الموظف يضغط «ابدأ العمل»، ولما يخلّص يضغط «سلّمت المهمة».</li>
+      <li>تنتقل لعمود «بانتظار المراجعة» ويوصلك تنبيه.</li>
+      <li>تضغط «اعتماد ✓» فتصير مكتملة، أو «إرجاع» مع ملاحظة.</li>
+    </ol>
+  {% elif my_open %}
+    <div class="role-banner">
+      <span>عندك <strong>{{ my_open }}</strong> مهام في هذا المشروع، وعليها شارة «مهمتك». لما تخلّص مهمة اضغط «سلّمت المهمة ✓» ويوصل للمسؤول تنبيه عشان يعتمدها.</span>
+      <a class="btn sm" href="?assignee=me">اعرض مهامي بس</a>
+    </div>
+  {% endif %}
+
+  {% if not has_tasks %}
+    <div class="empty">
+      {% if can_manage %}
+        <strong>المشروع ما فيه مهام للحين</strong>
+        <span>قسّم الشغل لمهام صغيرة، وكلّف كل مهمة لشخص من الفريق.</span>
+        <a class="btn" href="{% url 'projects:task_create' project.pk %}">+ أضف أول مهمة</a>
+      {% else %}
+        <strong>ما فيه مهام للحين</strong>
+        <span>لما يكلّفك المسؤول بمهمة بتوصلك تنبيه وبتظهر هنا.</span>
+      {% endif %}
+    </div>
+  {% else %}
+
+  {# ---------- Filter by person ---------- #}
+  <form method="get" class="inline">
+    <label for="assignee-filter" class="muted small">عرض مهام:</label>
+    <select id="assignee-filter" name="assignee" onchange="this.form.submit()">
+      <option value="">الكل</option>
+      <option value="me"{% if assignee == "me" %} selected{% endif %}>مهامي أنا{% if my_open %} ({{ my_open }}){% endif %}</option>
+      <option value="none"{% if assignee == "none" %} selected{% endif %}>بدون تكليف</option>
+      {% for m in members %}
+        <option value="{{ m.pk }}"{% if assignee == m.pk|stringformat:"d" %} selected{% endif %}>{{ m.get_full_name|default:m.email }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn secondary sm" type="submit">عرض</button></noscript>
+    {% if draggable %}<span class="muted small">اسحب البطاقة لعمود ثاني عشان تغيّر حالتها.</span>{% endif %}
+  </form>
+
+  {# ---------- Board ---------- #}
+  <div class="board" {% if draggable %}data-board data-csrf="{{ csrf_token }}"{% endif %}>
+    {% for col in columns %}
+      <section class="board-col col-{{ col.status }}" data-status="{{ col.status }}" aria-label="{{ col.label }}">
+        <header class="board-col-head">
+          <h2>{{ col.label }}</h2>
+          <span class="count" data-col-count>{{ col.tasks|length }}</span>
+        </header>
+        <div class="board-cards" data-dropzone>
+          {% for task in col.tasks %}
+            {% include "projects/_task_card.html" %}
+          {% empty %}
+            <p class="board-empty muted small">ما فيه مهام</p>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ---------- Members ---------- #}
+  <section class="card">
+    <div class="card-head"><h2>فريق المشروع</h2><span class="count">{{ members|length }}</span></div>
+    {% if members %}
+      <div class="people">
+        {% for m in members %}
+          <a class="person" href="{% url 'accounts:profile' m.employee.pk %}">
+            <span class="avatar sm">{{ m.employee.initial }}</span>
+            <span><strong>{{ m.get_full_name|default:m.email }}</strong><span class="muted small block">{{ m.employee.job_title|default:m.employee.get_role_display }}</span></span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">ما فيه أعضاء. أي شخص تكلّفه بمهمة ينضاف هنا.</div>
+    {% endif %}
+  </section>
+{% endblock %}

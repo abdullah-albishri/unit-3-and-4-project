@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}قسم {{ department.name }}{% endblock %}
+
+{% block content %}
+  <nav class="inline small"><a href="{% url 'accounts:departments' %}">الأقسام</a><span class="muted">/ {{ department.name }}</span></nav>
+
+  <header class="page-head">
+    <div>
+      <h1>قسم {{ department.name }}</h1>
+      <p class="muted">
+        المدير: {% if department.manager %}{{ department.manager.get_full_name|default:department.manager.email }}{% else %}بدون مدير{% endif %}
+        · {{ members|length }} موظف
+      </p>
+    </div>
+    <div class="inline">
+      <a class="btn secondary" href="{% url 'chat:new_group' %}?department={{ department.pk }}">محادثة للقسم</a>
+      {% if can_manage %}
+        <a class="btn" href="{% url 'accounts:department_edit' department.pk %}">تعديل القسم وموظفيه</a>
+        <a class="btn ghost sm" href="{% url 'accounts:department_delete' department.pk %}">حذف</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if department.description %}<p class="pre-line">{{ department.description }}</p>{% endif %}
+
+  <div class="grid stats">
+    <div class="card tight"><span class="muted small">الموظفون</span><span class="big-number">{{ members|length }}</span></div>
+    <div class="card tight"><span class="muted small">المشاريع</span><span class="big-number">{{ projects|length }}</span></div>
+    <div class="card tight"><span class="muted small">مهام مفتوحة</span><span class="big-number">{{ open_tasks }}</span></div>
+    <div class="card tight"><span class="muted small">مهام متأخرة</span><span class="big-number{% if overdue_tasks %} text-danger{% endif %}">{{ overdue_tasks }}</span></div>
+  </div>
+
+  <div class="row">
+    <section class="card grow">
+      <h2>الفريق</h2>
+      {% if members %}
+        <div class="people">
+          {% for e in members %}
+            <a class="person" href="{% url 'accounts:profile' e.pk %}">
+              <span class="avatar sm">{{ e.initial }}</span>
+              <span>
+                <strong>{{ e.display_name }}{% if department.manager_id == e.user_id %} <span class="badge info">المدير</span>{% endif %}</strong>
+                <span class="muted small block">{{ e.job_title|default:e.get_role_display }}</span>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">ما فيه موظفين في القسم.{% if can_manage %} <a href="{% url 'accounts:department_edit' department.pk %}">أضف موظفين</a>{% endif %}</div>
+      {% endif %}
+    </section>
+
+    <aside class="side stack">
+      <section class="card tight">
+        <h2>مشاريع القسم</h2>
+        {% for p in projects %}
+          <a class="stack tight plain" href="{{ p.get_absolute_url }}">
+            <span class="req-top"><strong>{{ p.name }}</strong><span class="muted small">{{ p.percent }}%</span></span>
+            <span class="progress"><span style="inline-size: {{ p.percent }}%"></span></span>
+          </a>
+        {% empty %}
+          <p class="muted small">ما فيه مشاريع.</p>
+        {% endfor %}
+      </section>
+      <section class="card tight">
+        <h2>إعلانات القسم</h2>
+        {% for a in announcements %}
+          <a href="{{ a.get_absolute_url }}">{{ a.title }}</a>
+        {% empty %}
+          <p class="muted small">ما فيه إعلانات خاصة بالقسم.</p>
+        {% endfor %}
+      </section>
+    </aside>
+  </div>
+{% endblock %}

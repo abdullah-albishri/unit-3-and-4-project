@@ -13,6 +13,8 @@ urlpatterns = [
     path("app/", include("workflow.urls")),
     path("announcements/", include("announcements.urls")),
     path("chat/", include("chat.urls")),
+    path("projects/", include("projects.urls")),
+    path("notifications/", include("notifications.urls")),
     # accounts has the "" landing page, so it stays LAST
     path("", include("accounts.urls")),
 ]

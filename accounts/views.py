@@ -5,11 +5,12 @@ from datetime import timedelta
 import requests
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,8 +25,18 @@ from .forms import (
     InviteForm,
     JoinForm,
     LoginForm,
+    ProfileForm,
 )
-from .models import Company, Department, Employee, Invitation, Payment, Plan, ensure_default_plans
+from .models import (
+    FREE_PLAN_LIMIT,
+    Company,
+    Department,
+    Employee,
+    Invitation,
+    Payment,
+    Plan,
+    ensure_default_plans,
+)
 from .utils import company_of, employee_of
 
 # Permissions used on the team pages
@@ -43,7 +54,11 @@ def landing(request):
     """Public home page. Logged-in users go straight to their dashboard."""
     if request.user.is_authenticated:
         return redirect("workflow:dashboard")
-    return render(request, "accounts/landing.html")
+    ensure_default_plans()
+    return render(request, "accounts/landing.html", {
+        "plans": Plan.objects.all(),
+        "free_limit": FREE_PLAN_LIMIT,
+    })
 
 
 def login_view(request):
@@ -69,7 +84,7 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     messages.success(request, "سجّلت خروج. نشوفك قريب.")
-    return redirect("accounts:login")
+    return redirect("accounts:landing")
 
 
 def register(request):
@@ -324,8 +339,9 @@ def department_create(request):
         department = form.save(commit=False)
         department.company = company  # set in the view, never from the form
         department.save()
+        form.save_members()
         messages.success(request, f"أضفنا قسم {department.name}.")
-        return redirect("accounts:team")
+        return redirect("accounts:department_detail", pk=department.pk)
 
     return render(request, "accounts/department_form.html", {"form": form, "department": None})
 
@@ -339,7 +355,7 @@ def department_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, f"حفظنا قسم {department.name}.")
-        return redirect("accounts:team")
+        return redirect("accounts:department_detail", pk=department.pk)
 
     return render(request, "accounts/department_form.html", {"form": form, "department": department})
 
@@ -352,7 +368,7 @@ def department_delete(request, pk):
         # Employee.department is SET_NULL, so its employees become «بدون قسم»
         department.delete()
         messages.success(request, f"حذفنا قسم {department.name}.")
-        return redirect("accounts:team")
+        return redirect("accounts:departments")
 
     size = department.employees.count()
     return render(request, "confirm_delete.html", {
@@ -360,6 +376,106 @@ def department_delete(request, pk):
         "message": f"الموظفين اللي في هذا القسم ({size}) بيصيرون «بدون قسم». ما ينحذف أي موظف.",
         "cancel_url": reverse("accounts:team"),
     })
+
+
+@employee_required
+def department_list(request):
+    company = company_of(request)
+    departments = (
+        company.departments.select_related("manager")
+        .annotate(
+            size=Count("employees", distinct=True),
+            project_count=Count("projects", filter=~Q(projects__status="completed"), distinct=True),
+        )
+    )
+    return render(request, "accounts/department_list.html", {
+        "departments": departments,
+        "unassigned": company.employees.filter(department=None).select_related("user"),
+        "can_manage": request.user.has_perm(MANAGE_PERM),
+    })
+
+
+@employee_required
+def department_detail(request, pk):
+    from announcements.models import Announcement
+    from projects.models import Task
+
+    company = company_of(request)
+    department = get_object_or_404(Department.objects.select_related("manager"), pk=pk, company=company)
+    members = department.employees.select_related("user").order_by("user__first_name")
+    projects = department.projects.annotate(
+        total=Count("tasks", distinct=True),
+        done=Count("tasks", filter=Q(tasks__status="done"), distinct=True),
+    )
+    for project in projects:
+        project.percent = round(project.done * 100 / project.total) if project.total else 0
+
+    open_tasks = Task.objects.open().filter(assignee__employee__department=department)
+    return render(request, "accounts/department_detail.html", {
+        "department": department,
+        "members": members,
+        "projects": projects,
+        "open_tasks": open_tasks.count(),
+        "overdue_tasks": open_tasks.overdue().count(),
+        "announcements": Announcement.objects.filter(company=company, department=department)[:5],
+        "can_manage": request.user.has_perm(MANAGE_PERM),
+    })
+
+
+# =============================================================================
+# Profiles
+# =============================================================================
+
+@employee_required
+def profile(request, pk):
+    """A colleague's card: contact details, position, department and current work."""
+    from projects.models import Project, Task
+
+    company = company_of(request)
+    person = get_object_or_404(
+        Employee.objects.select_related("user", "department", "department__manager"), pk=pk, company=company
+    )
+    is_me = person.user_id == request.user.pk
+    can_manage = request.user.has_perm(MANAGE_PERM)
+    tasks = Task.objects.filter(assignee=person.user, project__company=company)
+    return render(request, "accounts/profile.html", {
+        "person": person,
+        "is_me": is_me,
+        "can_manage": can_manage,
+        # Leave balance is private: only the person and HR/managers see it
+        "show_private": is_me or can_manage,
+        "projects": Project.objects.filter(company=company, members=person.user).exclude(status="completed")[:6],
+        "open_tasks": tasks.open().count(),
+        "done_tasks": tasks.filter(status=Task.Status.DONE).count(),
+        "overdue_tasks": tasks.overdue().count(),
+        "colleagues": (
+            company.employees.filter(department=person.department).exclude(pk=person.pk).select_related("user")[:8]
+            if person.department_id else []
+        ),
+    })
+
+
+@employee_required
+def my_profile(request):
+    employee = employee_of(request)
+    form = ProfileForm(request.POST or None, instance=employee)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "حفظنا بياناتك.")
+        return redirect("accounts:profile", pk=employee.pk)
+    return render(request, "accounts/profile_form.html", {"form": form, "employee": employee})
+
+
+@employee_required
+def change_password(request):
+    form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        # Changing the password logs out other sessions; keep this one signed in
+        update_session_auth_hash(request, user)
+        messages.success(request, "غيّرنا كلمة المرور.")
+        return redirect("accounts:my_profile")
+    return render(request, "accounts/password_form.html", {"form": form})
 
 
 # =============================================================================

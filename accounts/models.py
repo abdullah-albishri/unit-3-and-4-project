@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -106,6 +107,7 @@ class Department(models.Model):
         verbose_name="الشركة",
     )
     name = models.CharField("اسم القسم", max_length=100)
+    description = models.TextField("وصف القسم", blank=True)
     manager = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,  # if the manager leaves, keep the department
@@ -169,6 +171,11 @@ class Employee(models.Model):
         "الدور", max_length=10, choices=Role.choices, default=Role.STAFF
     )
     job_title = models.CharField("المسمى الوظيفي", max_length=100, blank=True)
+    phone = models.CharField(
+        "رقم الجوال", max_length=20, blank=True,
+        validators=[RegexValidator(r"^\+?[0-9 ]{9,19}$", "اكتب رقم جوال صحيح، مثل 0551234567 أو ‎+966551234567.")],
+    )
+    bio = models.TextField("نبذة", max_length=500, blank=True)
     leave_balance = models.PositiveIntegerField("رصيد الإجازات (أيام)", default=21)
 
     class Meta:
@@ -191,6 +198,14 @@ class Employee(models.Model):
     def initial(self):
         """First letter of the display name, for the avatar circle."""
         return self.display_name[:1].upper()
+
+    @property
+    def whatsapp_number(self):
+        """The phone in international form for wa.me links: 0551234567 -> 966551234567."""
+        digits = "".join(ch for ch in self.phone if ch.isdigit())
+        if digits.startswith("05") and len(digits) == 10:
+            return "966" + digits[1:]
+        return digits
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -222,6 +237,7 @@ ROLE_PERMISSIONS = {
         "workflow.approve_leave",
         "accounts.invite_employee",
         "accounts.manage_team",
+        "projects.manage_projects",
         *_ANNOUNCEMENT_PERMISSIONS,
     ],
     "hr": [

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+  <nav class="inline small">
+    <a href="{% url 'projects:list' %}">المشاريع</a><span class="muted">/</span>
+    <a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a><span class="muted">/ مهمة #{{ task.pk }}</span>
+  </nav>
+
+  <div class="row">
+    <div class="grow stack">
+      <header class="page-head">
+        <div class="stack tight">
+          <h1>{{ task.title }}</h1>
+          <div class="inline">
+            <span class="badge {% if task.status == 'done' %}success{% elif task.status == 'review' %}warning{% else %}info{% endif %}">{{ task.get_status_display }}</span>
+            <span class="badge {{ task.priority_tone }}">أولوية {{ task.get_priority_display }}</span>
+            {% if task.is_overdue %}<span class="badge high">متأخرة</span>{% elif task.is_due_soon %}<span class="badge warning">قرب موعدها</span>{% endif %}
+          </div>
+        </div>
+        {% if can_manage %}
+          <div class="inline">
+            <a class="btn secondary sm" href="{% url 'projects:task_edit' task.pk %}">تعديل</a>
+            <a class="btn ghost sm" href="{% url 'projects:task_delete' task.pk %}">حذف</a>
+          </div>
+        {% endif %}
+      </header>
+
+      <section class="card">
+        <h2>التفاصيل</h2>
+        {% if task.description %}<p class="pre-line">{{ task.description }}</p>{% else %}<p class="muted">ما فيه تفاصيل.</p>{% endif %}
+      </section>
+
+      {# ---------- What this person should do next ---------- #}
+      {% if task.assignee_id == request.user.id %}
+        {% if task.status == "todo" %}
+          <section class="role-banner">
+            <span><strong>أنت المكلّف بهذي المهمة.</strong> لما تبدأ فيها اضغط «ابدأ العمل» عشان يعرف المسؤول إنك شغّال عليها.</span>
+            <form method="post" action="{% url 'projects:task_status' task.pk %}">{% csrf_token %}
+              <button type="submit" name="status" value="in_progress" class="btn sm">ابدأ العمل</button>
+            </form>
+          </section>
+        {% elif task.status == "in_progress" %}
+          <section class="card" id="deliver">
+            <h2>خلّصت؟ سلّم المهمة</h2>
+            <p class="muted small">يوصل للمسؤول تنبيه وإيميل فيه ملاحظتك، وتنتقل المهمة لعمود «بانتظار المراجعة» لين يعتمدها.</p>
+            <form method="post" action="{% url 'projects:task_status' task.pk %}" class="form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="review">
+              <div class="field">
+                <label for="deliver-note">وش سويت؟ <span class="muted small">(اختياري)</span></label>
+                <textarea id="deliver-note" name="note" rows="3" placeholder="مثال: خلّصت التصاميم، الملفات في المجلد المشترك: …"></textarea>
+              </div>
+              <button type="submit" class="btn">سلّمت المهمة ✓</button>
+            </form>
+          </section>
+        {% elif task.status == "review" and not can_manage %}
+          <section class="role-banner waiting"><span><strong>سلّمت المهمة.</strong> بانتظار اعتماد {{ task.project.owner.get_full_name|default:"المسؤول" }}، ويوصلك تنبيه لما يعتمدها أو يرجّعها.</span></section>
+        {% elif task.status == "done" %}
+          <section class="role-banner done"><span><strong>اعتُمدت المهمة ✓</strong> شكراً على شغلك.</span></section>
+        {% endif %}
+      {% elif not can_manage %}
+        <section class="role-banner waiting"><span>هذي المهمة مكلّف فيها <strong>{{ task.assignee.get_full_name|default:task.assignee.email|default:"لا أحد للحين" }}</strong>، وأنت تقدر تتابعها وتعلّق بس.</span></section>
+      {% endif %}
+
+      {% if can_manage and task.status == "review" %}
+        <section class="card" id="review">
+          <h2>{{ task.assignee.get_full_name|default:"الموظف" }} سلّم المهمة: راجعها</h2>
+          <p class="muted small">شوف ملاحظة التسليم في النقاش تحت، بعدها اعتمد المهمة أو رجّعها مع توضيح.</p>
+          <div class="row">
+            <form method="post" action="{% url 'projects:task_status' task.pk %}" class="grow form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="done">
+              <div class="field">
+                <label for="approve-note">كلمة للموظف <span class="muted small">(اختياري)</span></label>
+                <textarea id="approve-note" name="note" rows="2" placeholder="شغل ممتاز 👏"></textarea>
+              </div>
+              <button type="submit" class="btn">اعتماد ✓</button>
+            </form>
+            <form method="post" action="{% url 'projects:task_status' task.pk %}" class="grow form">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="in_progress">
+              <div class="field">
+                <label for="return-note">سبب الإرجاع</label>
+                <textarea id="return-note" name="note" rows="2" required placeholder="وش اللي يحتاج تعديل؟"></textarea>
+              </div>
+              <button type="submit" class="btn danger">إرجاع للموظف</button>
+            </form>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if can_manage and status_form %}
+        <details class="card">
+          <summary><strong>تغيير الحالة يدوياً</strong></summary>
+          <form method="post" action="{% url 'projects:task_status' task.pk %}" class="status-picker">
+            {% csrf_token %}
+            {% for value, label in status_form.fields.status.choices %}
+              <button type="submit" name="status" value="{{ value }}" class="btn {% if value != task.status %}secondary{% endif %} sm"{% if value == task.status %} aria-pressed="true" disabled{% endif %}>{{ label }}</button>
+            {% endfor %}
+          </form>
+        </details>
+      {% endif %}
+
+      <section class="card" id="comments">
+        <h2>النقاش والتحديثات</h2>
+        {% for c in comments %}
+          <article class="comment">
+            <span class="avatar sm">{{ c.author.get_full_name|default:c.author.email|first|upper }}</span>
+            <div>
+              <div class="meta"><strong>{{ c.author.get_full_name|default:c.author.email }}</strong><time>{{ c.created_at|date:"d/m/Y H:i" }}</time></div>
+              <div class="bubble">{{ c.text }}</div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty">ما فيه تعليقات. اكتب تحديث عن الشغل أو اسأل سؤال.</div>
+        {% endfor %}
+        <form method="post" action="{% url 'projects:task_comment' task.pk %}" class="form">
+          {% csrf_token %}
+          {% include "partials/field.html" with field=comment_form.text %}
+          <button class="btn" type="submit">إرسال</button>
+        </form>
+      </section>
+    </div>
+
+    <aside class="card side">
+      <h2>معلومات</h2>
+      <dl class="facts">
+        <dt>المكلّف</dt>
+        <dd>{% if task.assignee %}<a href="{% url 'accounts:profile' task.assignee.employee.pk %}">{{ task.assignee.get_full_name|default:task.assignee.email }}</a>{% else %}بدون تكليف{% endif %}</dd>
+        <dt>أنشأها</dt><dd>{{ task.created_by.get_full_name|default:task.created_by.email|default:"—" }}</dd>
+        <dt>التسليم</dt><dd>{{ task.due_date|date:"d/m/Y"|default:"بدون موعد" }}</dd>
+        <dt>أُنشئت</dt><dd>{{ task.created_at|date:"d/m/Y" }}</dd>
+        {% if task.completed_at %}<dt>اكتملت</dt><dd>{{ task.completed_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+      </dl>
+    </aside>
+  </div>
+{% endblock %}

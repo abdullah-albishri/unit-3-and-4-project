@@ -1,14 +1,74 @@
 {% extends "base.html" %}
 {% block title %}الرئيسية{% endblock %}
 {% block content %}
-<section class="page-head"><div class="stack"><h1>أهلاً {{ employee.display_name }} 👋</h1><p class="muted">تابع طلباتك وتواصل مع فريقك من مكان واحد.</p></div><a class="btn" href="{% url 'workflow:new_request' %}">اكتب مشكلتك</a></section>
+<section class="page-head">
+  <div class="stack"><h1>أهلاً {{ employee.display_name }} 👋</h1><p class="muted">مهامك وطلباتك وأخبار الشركة في مكان واحد.</p></div>
+  <div class="inline">
+    {% if perms.projects.manage_projects %}<a class="btn secondary" href="{% url 'projects:create' %}">مشروع جديد</a>{% endif %}
+    <a class="btn" href="{% url 'workflow:new_request' %}">طلب جديد</a>
+  </div>
+</section>
+
+<div class="grid stats">
+  <a class="card tight plain" href="{% url 'projects:my_tasks' %}"><span class="muted small">مهامي المفتوحة</span><span class="big-number">{{ my_tasks_count }}</span></a>
+  <a class="card tight plain" href="{% url 'projects:my_tasks' %}"><span class="muted small">مهام متأخرة</span><span class="big-number{% if my_overdue_count %} text-danger{% endif %}">{{ my_overdue_count }}</span></a>
+  <div class="card tight"><span class="muted small">رصيد إجازاتك</span><span class="big-number">{{ employee.leave_balance }}</span>{% if reserved_days %}<span class="muted small">{{ reserved_days }} يوم محجوزة بانتظار الموافقة</span>{% endif %}</div>
+  <a class="card tight plain" href="{% url 'notifications:list' %}"><span class="muted small">تنبيهات جديدة</span><span class="big-number">{{ unread_notifications }}</span></a>
+</div>
+
+{% if active_projects is not None %}
+  <section class="card">
+    <div class="card-head"><h2>المشاريع النشطة</h2><a class="btn secondary sm" href="{% url 'projects:list' %}">كل المشاريع وتوزيع المهام</a></div>
+    {% if active_projects %}
+      <div class="grid wide">
+        {% for p in active_projects %}
+          <a class="tile" href="{{ p.get_absolute_url }}">
+            <div class="req-top"><strong>{{ p.name }}</strong><span class="muted small">{{ p.counts.percent }}%</span></div>
+            <div class="progress"><span style="inline-size: {{ p.counts.percent }}%"></span></div>
+            <span class="muted small">{{ p.counts.done }}/{{ p.counts.total }} مهام{% if p.counts.review %} · {{ p.counts.review }} للمراجعة{% endif %}{% if p.counts.overdue %} · <span class="text-danger">{{ p.counts.overdue }} متأخرة</span>{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">ما فيه مشاريع نشطة. <a class="btn soft sm" href="{% url 'projects:create' %}">ابدأ مشروع ووزّع المهام</a></div>
+    {% endif %}
+    {% if review_tasks %}
+      <h3>بانتظار مراجعتك</h3>
+      <div class="task-list">{% for task in review_tasks %}{% include "projects/_task_card.html" with show_project=True can_manage=True %}{% endfor %}</div>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="row">
+  <section class="card grow">
+    <div class="card-head"><h2>مهامي</h2><a class="btn secondary sm" href="{% url 'projects:my_tasks' %}">كل مهامي</a></div>
+    {% if my_tasks %}
+      <div class="task-list">{% for task in my_tasks %}{% include "projects/_task_card.html" with show_project=True %}{% endfor %}</div>
+    {% else %}
+      <div class="empty"><p>ما عندك مهام مفتوحة.</p></div>
+    {% endif %}
+  </section>
+  <aside class="card side">
+    <div class="card-head"><h2>آخر الإعلانات</h2><a class="btn ghost sm" href="{% url 'announcements:list' %}">الكل</a></div>
+    {% for a in announcements %}
+      <a class="stack tight plain" href="{{ a.get_absolute_url }}">
+        <span class="inline tight">{% if a.pinned %}📌{% endif %}<strong{% if a.pk not in read_announcements %} class="text-primary"{% endif %}>{{ a.title }}</strong>{% if a.pk not in read_announcements and a.author_id != request.user.id %}<span class="badge info">جديد</span>{% endif %}</span>
+        <span class="muted small">{{ a.author.get_full_name|default:"—" }} · منذ {{ a.created_at|timesince }}</span>
+      </a>
+    {% empty %}
+      <div class="empty"><p>ما فيه إعلانات.</p></div>
+    {% endfor %}
+  </aside>
+</div>
+
+{% if queue is not None %}<section class="card"><div class="card-head"><h2>طلبات بانتظارك</h2><span class="badge info">{{ queue_count }}</span></div>{% for r in queue %}{% include "partials/request_item.html" with r=r show_owner=True %}{% empty %}<div class="empty"><p>ما عندك طلبات تنتظر الإجراء.</p></div>{% endfor %}{% if queue_count > 5 %}<a class="btn secondary sm" href="{% url 'workflow:inbox' %}">عرض كل الطلبات</a>{% endif %}</section>{% endif %}
+
 <div class="grid">
   <a class="tile" href="{% url 'workflow:new_leave' %}"><strong>طلب إجازة</strong><span class="muted small">قدّم طلب إجازة للفريق.</span></a>
   <a class="tile" href="{% url 'workflow:new_it' %}"><strong>بلاغ تقني</strong><span class="muted small">أخبر فريق التقنية عن مشكلة.</span></a>
   <a class="tile" href="{% url 'workflow:new_certificate' %}"><strong>شهادة</strong><span class="muted small">اطلب شهادة من الموارد البشرية.</span></a>
 </div>
-<section class="card accent"><div class="card-head"><h2>رصيد إجازاتك</h2><span class="big-number">{{ employee.leave_balance }}</span></div><p>أيام محجوزة بانتظار الموافقة: {{ reserved_days }}</p></section>
-{% if queue is not None %}<section class="card"><div class="card-head"><h2>بانتظارك</h2><span class="badge info">{{ queue_count }}</span></div>{% for r in queue %}{% include "partials/request_item.html" with r=r show_owner=True %}{% empty %}<div class="empty"><p>ما عندك طلبات تنتظر الإجراء.</p></div>{% endfor %}{% if queue_count > 5 %}<a class="btn secondary sm" href="{% url 'workflow:inbox' %}">عرض كل الطلبات</a>{% endif %}</section>{% endif %}
+
 <div class="row"><section class="card grow"><div class="card-head"><h2>طلباتي المفتوحة</h2><a class="btn secondary sm" href="{% url 'workflow:my_requests' %}">كل طلباتي</a></div>{% for r in my_open_requests %}{% include "partials/request_item.html" with r=r %}{% empty %}<div class="empty"><p>ما عندك طلبات مفتوحة.</p><a class="btn soft sm" href="{% url 'workflow:new_request' %}">ارفع طلب جديد</a></div>{% endfor %}</section>
 {% if team_on_leave is not None %}<aside class="card side"><h2>إجازات هذا الأسبوع</h2>{% for leave in team_on_leave %}<p>{{ leave.request.created_by.get_full_name|default:leave.request.created_by.username }} · {{ leave.start_date }} – {{ leave.end_date }}</p>{% empty %}<div class="empty"><p>ما فيه إجازات هذا الأسبوع.</p></div>{% endfor %}</aside>{% endif %}</div>
 {% endblock %}

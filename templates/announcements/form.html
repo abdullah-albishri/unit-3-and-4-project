@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}{% if a %}تعديل الإعلان{% else %}إعلان جديد{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="narrow card">
+    <h1>{% if a %}تعديل الإعلان{% else %}إعلان جديد{% endif %}</h1>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.title %}
+      {% include "partials/field.html" with field=form.body %}
+      {% include "partials/field.html" with field=form.department %}
+      {% include "partials/field.html" with field=form.pinned %}
+      {% if form.notify_email %}{% include "partials/field.html" with field=form.notify_email %}{% endif %}
+      <div class="inline">
+        <button type="submit" class="btn">{% if a %}حفظ{% else %}نشر{% endif %}</button>
+        <a class="btn secondary" href="{% if a %}{{ a.get_absolute_url }}{% else %}{% url 'announcements:list' %}{% endif %}">إلغاء</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

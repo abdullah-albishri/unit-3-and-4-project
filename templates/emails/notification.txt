@@ -1,0 +1,10 @@
+{% autoescape off %}{{ title }}
+{% if body %}
+{{ body }}
+{% endif %}{% if actor %}
+بواسطة {{ actor }}
+{% endif %}
+افتح في ديوان: {{ link }}
+
+— ديوان · {{ company }}
+{% endautoescape %}

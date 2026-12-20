@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}{% if conversation %}{{ title }} · {% endif %}المحادثات{% endblock %}
+
+{% block content %}
+  <div class="chat{% if conversation %} has-open{% endif %}">
+    {# ---------- Conversation list ---------- #}
+    <aside class="chat-list card">
+      <div class="card-head">
+        <h1 class="h2">المحادثات</h1>
+        <a class="btn soft sm" href="{% url 'chat:new_group' %}">+ مجموعة</a>
+      </div>
+
+      <form method="post" action="{% url 'chat:direct' %}" class="inline chat-start">
+        {% csrf_token %}
+        <label for="start-with" class="sr-only">ابدأ محادثة مع</label>
+        <select id="start-with" name="user_id" required>
+          <option value="">ابدأ محادثة مع…</option>
+          {% for p in people %}
+            <option value="{{ p.pk }}">{{ p.get_full_name|default:p.email }}{% if p.employee.department %} · {{ p.employee.department.name }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn sm">ابدأ</button>
+      </form>
+
+      {% if rows %}
+        <ul class="conv-list">
+          {% for row in rows %}
+            <li>
+              <a class="conv{% if row.conv.pk == active_pk %} active{% endif %}{% if row.conv.has_unread %} unread{% endif %}" href="{% url 'chat:conversation' row.conv.pk %}"{% if row.conv.pk == active_pk %} aria-current="page"{% endif %}>
+                <span class="avatar sm{% if row.conv.is_group %} group{% endif %}">{{ row.initial }}</span>
+                <span class="conv-text">
+                  <span class="req-top"><strong>{{ row.title }}</strong>{% if row.last %}<span class="muted xs">{{ row.last.created_at|date:"H:i" }}</span>{% endif %}</span>
+                  <span class="muted small one-line">{% if row.last %}{{ row.last.text }}{% else %}{{ row.subtitle }}{% endif %}</span>
+                </span>
+                {% if row.conv.has_unread %}<span class="dot-new"><span class="sr-only">رسائل جديدة</span></span>{% endif %}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty small">ما عندك محادثات. اختر زميل فوق وابدأ.</div>
+      {% endif %}
+    </aside>
+
+    {# ---------- Open conversation ---------- #}
+    <section class="chat-pane card">
+      {% if conversation %}
+        <header class="chat-head">
+          <a class="btn ghost sm chat-back" href="{% url 'chat:list' %}" aria-label="رجوع للمحادثات">→</a>
+          <div class="grow-1">
+            <strong>{{ title }}</strong>
+            <div class="muted small one-line">
+              {% for m in members %}{{ m.get_full_name|default:m.email }}{% if not forloop.last %}، {% endif %}{% endfor %}
+            </div>
+          </div>
+          {% if conversation.is_group %}
+            <form method="post" action="{% url 'chat:leave' conversation.pk %}" onsubmit="return confirm('متأكد تبي تطلع من المجموعة؟')">
+              {% csrf_token %}
+              <button type="submit" class="btn ghost sm">مغادرة</button>
+            </form>
+          {% endif %}
+        </header>
+
+        <div class="chat-messages" data-chat-messages data-poll="{% url 'chat:poll' conversation.pk %}" data-last="{{ last_id }}" aria-live="polite">
+          {% for m in chat_messages %}
+            {% ifchanged m.created_at|date:"Y-m-d" %}<div class="chat-day" data-date="{{ m.created_at|date:'Y-m-d' }}"><span>{{ m.created_at|date:"d/m/Y" }}</span></div>{% endifchanged %}
+            <div class="msg-row{% if m.sender_id == request.user.id %} mine{% endif %}">
+              {% if m.sender_id != request.user.id %}<span class="avatar xs">{{ m.sender.get_full_name|default:m.sender.email|first|upper }}</span>{% endif %}
+              <div class="msg-bubble">
+                {% if conversation.is_group and m.sender_id != request.user.id %}<span class="msg-sender">{{ m.sender.get_full_name|default:m.sender.email }}</span>{% endif %}
+                <span class="msg-text">{{ m.text }}</span>
+                <time class="msg-time">{{ m.created_at|date:"H:i" }}</time>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty small" data-chat-empty>قل مرحبا 👋</div>
+          {% endfor %}
+        </div>
+
+        <form method="post" action="{% url 'chat:send' conversation.pk %}" class="chat-compose" data-chat-form data-group="{{ conversation.is_group|yesno:'1,0' }}">
+          {% csrf_token %}
+          <label for="chat-text" class="sr-only">اكتب رسالة</label>
+          <textarea id="chat-text" name="text" rows="1" placeholder="اكتب رسالة… (Enter للإرسال)" maxlength="4000" required autofocus></textarea>
+          <button type="submit" class="btn">إرسال</button>
+        </form>
+      {% else %}
+        <div class="empty chat-placeholder">
+          <strong>اختر محادثة</strong>
+          <span>أو ابدأ وحدة جديدة مع زميل من القائمة.</span>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

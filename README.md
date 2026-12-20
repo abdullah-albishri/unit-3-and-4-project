@@ -32,7 +32,7 @@ A SaaS platform where a company signs up and invites its employees. Every conver
 
 | Role | Permissions |
 |---|---|
-| **Manager** | Approves or rejects their team's requests, invites employees, posts announcements |
+| **Manager** | Approves or rejects their team's requests, invites employees, posts announcements, creates projects and assigns tasks |
 | **HR** | Gives final approval on leave after the manager, issues certificates, manages leave balances |
 | **IT** | Picks up IT tickets and updates their status until resolved |
 | **Staff** | Submits and tracks requests, replies in comments, messages colleagues |
@@ -51,8 +51,12 @@ Managers, HR and IT are employees too, so they can do everything staff can, plus
 - [ ] Certificate requests: HR uploads the file and the employee downloads it from the same request
 - [ ] Comments inside every request
 - [ ] Full history of every status change
-- [ ] Company announcements, with pinning
-- [ ] Direct messaging between employees of the same company
+- [ ] Company announcements, with pinning, department targeting and read tracking
+- [ ] Direct and group messaging between employees of the same company, updated live
+- [ ] Projects and tasks: the manager assigns tasks, follows progress on a board, and sees each employee's workload
+- [ ] Departments page: each department's manager, members, projects and announcements
+- [ ] Employee profiles: email, phone, job title, department and current work
+- [ ] Notifications in the app (the bell) and by email for tasks, requests and announcements
 - [ ] **"Describe your issue":** the employee writes in their own words, and AI picks the request type, department and priority, and writes the title
 - [ ] **"Summarize conversation":** a 3-point summary of any long discussion
 - [ ] Manager warning when a leave overlaps with teammates' leaves
