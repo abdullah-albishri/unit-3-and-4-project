@@ -1,4 +1,48 @@
-{% extends "base.html" %}{% load static %}{% block title %}طلب إجازة{% endblock %}{% block content %}
-<section class="narrow card"><h1>طلب إجازة</h1><p class="muted">رصيدك الحالي: {{ employee.leave_balance }} يوم. الإجازة السنوية بس تنخصم من الرصيد.</p>
-<form method="post" class="form">{% csrf_token %}{% include "partials/form_errors.html" %}{% include "partials/field.html" with field=form.leave_type %}<div class="form-row">{% include "partials/field.html" with field=form.start_date %}{% include "partials/field.html" with field=form.end_date %}</div>{% include "partials/field.html" with field=form.description %}<div class="inline"><button class="btn" type="submit">إرسال الطلب</button><a class="btn secondary" href="{% url 'workflow:new_request' %}">إلغاء</a></div></form></section>
+{% extends "base.html" %}
+
+{% block title %}طلب إجازة{% endblock %}
+
+{% block content %}
+  <section class="narrow card">
+    <h1>طلب إجازة</h1>
+    <p class="muted">رصيدك الحالي: {{ employee.leave_balance }} يوم. الإجازة السنوية بس تنخصم من الرصيد.</p>
+
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.leave_type %}
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.start_date %}
+        {% include "partials/field.html" with field=form.end_date %}
+      </div>
+      {% include "partials/field.html" with field=form.description %}
+      <div class="inline">
+        <button class="btn" type="submit">إرسال الطلب</button>
+        <a class="btn secondary" href="{% url 'workflow:new_request' %}">إلغاء</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (() => {
+      const start = document.getElementById("id_start_date");
+      const end = document.getElementById("id_end_date");
+      if (!start || !end) return;
+
+      const syncEndDate = () => {
+        const minimum = start.value || start.min;
+        end.min = minimum;
+        end.setCustomValidity(end.value && end.value < minimum
+          ? "تاريخ النهاية يجب ألا يسبق تاريخ البداية."
+          : "");
+      };
+
+      start.addEventListener("input", syncEndDate);
+      start.addEventListener("change", syncEndDate);
+      end.addEventListener("input", syncEndDate);
+      syncEndDate();
+    })();
+  </script>
 {% endblock %}

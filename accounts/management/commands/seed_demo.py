@@ -159,7 +159,7 @@ class Command(BaseCommand):
 
         khalid = self.add_employee(company, "manager@nukhba.test", "خالد الشمري", "manager", password,
                                    marketing, "مدير التسويق", phone="0551234567",
-                                   bio="أدير فريق التسويق من 2021. أفضّل التواصل على ديوان قبل الجوال.")
+                                   bio="أدير فريق التسويق من 2021. أفضّل التواصل على devHive قبل الجوال.")
         marketing.manager = khalid
         marketing.save(update_fields=["manager"])
 
@@ -206,7 +206,7 @@ class Command(BaseCommand):
 
         # Announcements
         self.add_announcement(company, nora, "تحديث سياسة الإجازات",
-                              "الإجازات السنوية تُطلب قبل أسبوعين على الأقل من خلال ديوان.", pinned=True)
+                              "الإجازات السنوية تُطلب قبل أسبوعين على الأقل من خلال devHive.", pinned=True)
         self.add_announcement(company, faisal, "تحديث كلمات المرور قبل الخميس",
                               "بيوصلكم تنبيه عند الدخول لأجهزتكم.")
 

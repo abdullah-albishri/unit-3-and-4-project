@@ -24,7 +24,7 @@ class Plan(models.Model):
 
     name = models.CharField("اسم الباقة", max_length=100)
     price = models.DecimalField("السعر الشهري (ريال)", max_digits=8, decimal_places=2)
-    max_employees = models.PositiveIntegerField("الحد الأقصى للموظفين")
+    max_employees = models.PositiveIntegerField("الحد الأقصى للموظفين", null=True, blank=True)
 
     class Meta:
         ordering = ["price"]
@@ -45,10 +45,19 @@ FREE_PLAN_LIMIT = 5
 
 
 def ensure_default_plans():
-    """Create the two paid plans the first time they are needed (safe to call often)."""
-    if not Plan.objects.exists():
-        Plan.objects.create(name="الأساسية", price=Decimal("49.00"), max_employees=20)
-        Plan.objects.create(name="الاحترافية", price=Decimal("99.00"), max_employees=100)
+    """Create any missing default plans without changing existing company plans."""
+    Plan.objects.get_or_create(
+        max_employees=20,
+        defaults={"name": "الأساسية", "price": Decimal("49.00")},
+    )
+    Plan.objects.get_or_create(
+        max_employees=100,
+        defaults={"name": "الاحترافية", "price": Decimal("99.00")},
+    )
+    Plan.objects.get_or_create(
+        name="المؤسسات",
+        defaults={"price": Decimal("199.00"), "max_employees": None},
+    )
 
 
 class Company(models.Model):
@@ -94,7 +103,8 @@ class Company(models.Model):
 
     def has_free_seat(self):
         """True if one more employee can be invited."""
-        return self.seats_used() < self.employee_limit()
+        limit = self.employee_limit()
+        return limit is None or self.seats_used() < limit
 
 
 class Department(models.Model):

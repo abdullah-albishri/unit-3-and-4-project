@@ -1,5 +1,5 @@
 """
-Django settings for the Diwan (ديوان) project.
+Django settings for the devHive (devHive) project.
 
 Every secret is read from the .env file (see .env.example).
 No secret value is ever written in this file.
@@ -170,7 +170,7 @@ CSRF_FAILURE_VIEW = "config.views.csrf_failure"
 
 
 # =============================================================================
-# Diwan custom settings
+# devHive custom settings
 # =============================================================================
 
 # Moyasar payment gateway (test mode)
@@ -198,7 +198,7 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
     EMAIL_HOST = "smtp.gmail.com"
     EMAIL_PORT = 587
     EMAIL_USE_TLS = True
-    DEFAULT_FROM_EMAIL = f"ديوان <{EMAIL_HOST_USER}>"
+    DEFAULT_FROM_EMAIL = f"devHive <{EMAIL_HOST_USER}>"
 else:
     # No account configured: print emails in the terminal instead
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

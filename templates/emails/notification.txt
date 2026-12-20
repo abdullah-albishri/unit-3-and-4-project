@@ -4,7 +4,7 @@
 {% endif %}{% if actor %}
 بواسطة {{ actor }}
 {% endif %}
-افتح في ديوان: {{ link }}
+افتح في devHive: {{ link }}
 
-— ديوان · {{ company }}
+— devHive · {{ company }}
 {% endautoescape %}

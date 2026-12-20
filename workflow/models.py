@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models, transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Company, Employee
 
@@ -309,6 +310,8 @@ class LeaveDetails(models.Model):
             return
         if self.request.type != Request.Type.LEAVE:
             raise ValidationError("تفاصيل الإجازة تتطلب طلب إجازة.")
+        if self._state.adding and self.start_date < timezone.localdate():
+            raise ValidationError("ما ينفع إنشاء طلب إجازة بتاريخ مضى.")
         if self.end_date < self.start_date:
             raise ValidationError("تاريخ النهاية يجب ألا يسبق تاريخ البداية.")
         if self.request.status in ("pending_manager", "pending_hr", "approved"):

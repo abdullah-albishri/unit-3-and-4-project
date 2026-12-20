@@ -12,7 +12,7 @@
       <span class="badge info">منصة العمل الداخلية للشركات السعودية</span>
       <h1>شغل فريقك كله في مكان واحد، <br>بدل قروبات الواتساب والإيميلات الضايعة</h1>
       <p class="muted">
-        ديوان يجمع المشاريع والمهام، طلبات الإجازة والتقنية، الإعلانات والمحادثات، في منصة وحدة لشركتك.
+        devHive يجمع المشاريع والمهام، طلبات الإجازة والتقنية، الإعلانات والمحادثات، في منصة وحدة لشركتك.
         المدير يوزّع الشغل ويتابع التقدم، والموظف يعرف وش المطلوب منه وإلى متى.
       </p>
       <div class="inline">
@@ -25,7 +25,7 @@
     {# ---------- Problem -> solution ---------- #}
     <section class="split">
       <div class="card tight pain">
-        <h2>بدون ديوان</h2>
+        <h2>بدون devHive</h2>
         <ul class="ticks bad">
           <li>المهام تضيع بين الواتساب والإيميل والكلام الشفهي</li>
           <li>المدير ما يعرف مين مضغوط ومين فاضي</li>
@@ -34,7 +34,7 @@
         </ul>
       </div>
       <div class="card tight gain">
-        <h2>مع ديوان</h2>
+        <h2>مع devHive</h2>
         <ul class="ticks good">
           <li>كل مهمة لها مسؤول وموعد وحالة واضحة</li>
           <li>جدول توزيع يوضح شغل كل موظف قبل ما تكلّفه</li>
@@ -137,7 +137,7 @@
           <div class="card plan{% if forloop.last %} featured{% endif %}">
             <div class="req-top"><h3>{{ plan.name }}</h3>{% if forloop.last %}<span class="badge info">الأنسب للشركات</span>{% endif %}</div>
             <p class="price"><span class="big-number">{{ plan.price|floatformat:0 }}</span> ر.س / شهرياً</p>
-            <p class="muted">حتى {{ plan.max_employees }} موظف، وكل المميزات.</p>
+            <p class="muted">{% if plan.max_employees %}حتى {{ plan.max_employees }} موظف{% else %}100 موظف وأكثر · عدد غير محدود{% endif %}، وكل المميزات.</p>
             <a class="btn{% if not forloop.last %} secondary{% endif %}" href="{% url 'accounts:register' %}">سجّل شركتك</a>
           </div>
         {% endfor %}
@@ -149,7 +149,7 @@
       <div class="section-head"><h2>أسئلة شائعة</h2></div>
       <details class="faq"><summary>هل الموظفين يحتاجون يسجلون بنفسهم؟</summary><p class="muted">لا، المدير يرسل لكل موظف دعوة على إيميله، والموظف يختار كلمة المرور ويدخل على طول بدوره وقسمه.</p></details>
       <details class="faq"><summary>هل تقدر شركة ثانية تشوف بياناتنا؟</summary><p class="muted">لا. كل شركة معزولة تماماً، وكل صفحة تعرض بيانات شركتك بس.</p></details>
-      <details class="faq"><summary>كيف يعرف الموظف إن عنده مهمة جديدة؟</summary><p class="muted">يوصله تنبيه في ديوان وإيميل فيه تفاصيل المهمة وموعد تسليمها.</p></details>
+      <details class="faq"><summary>كيف يعرف الموظف إن عنده مهمة جديدة؟</summary><p class="muted">يوصله تنبيه في devHive وإيميل فيه تفاصيل المهمة وموعد تسليمها.</p></details>
       <details class="faq"><summary>كيف أدفع الاشتراك؟</summary><p class="muted">بالبطاقة عن طريق ميسّر، والاشتراك يتجدد كل 30 يوم.</p></details>
     </section>
 
@@ -164,7 +164,7 @@
     </section>
 
     <footer class="site-footer muted small">
-      <span>© {% now "Y" %} ديوان · منصة العمل الداخلية للشركات</span>
+      <span>© {% now "Y" %} devHive · منصة العمل الداخلية للشركات</span>
       <span class="inline"><a href="#features">المميزات</a><a href="#pricing">الأسعار</a><a href="{% url 'accounts:login' %}">دخول</a></span>
     </footer>
   </div>

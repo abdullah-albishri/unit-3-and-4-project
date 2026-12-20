@@ -1,10 +1,10 @@
-"""Root URL configuration for Diwan."""
+"""Root URL configuration for devHive."""
 
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "ديوان — لوحة الإدارة"
-admin.site.site_title = "ديوان"
+admin.site.site_header = "devHive — لوحة الإدارة"
+admin.site.site_title = "devHive"
 admin.site.index_title = "إدارة بيانات المنصة"
 
 urlpatterns = [

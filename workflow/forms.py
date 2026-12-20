@@ -40,6 +40,9 @@ class LeaveForm(forms.Form):
         self.user = user
         self.exclude_request_id = exclude_request_id
         super().__init__(*args, **kwargs)
+        today = timezone.localdate().isoformat()
+        self.fields["start_date"].widget.attrs["min"] = today
+        self.fields["end_date"].widget.attrs["min"] = today
 
     def clean(self):
         data = super().clean()
@@ -47,7 +50,7 @@ class LeaveForm(forms.Form):
         if not start or not end:
             return data
         if end < start:
-            self.add_error("end_date", "تاريخ النهاية يجب أن يكون بعد البداية.")
+            self.add_error("end_date", "تاريخ النهاية يجب ألا يسبق تاريخ البداية.")
             return data
         if start < timezone.localdate():
             self.add_error("start_date", "ما ينفع تطلب إجازة بتاريخ فات.")

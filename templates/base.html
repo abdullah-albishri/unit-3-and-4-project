@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}ديوان{% endblock %} · ديوان</title>
+  <title>{% block title %}devHive{% endblock %} · devHive</title>
 
   {# Apply the saved theme before the page paints, so there is no light flash in dark mode #}
   <script>
     try {
-      var saved = localStorage.getItem("diwan-theme");
+      var saved = localStorage.getItem("devhive-theme");
       var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
     } catch (e) {
@@ -27,7 +27,7 @@
   <header class="topbar">
     <div class="inline">
       <a class="brand" href="{% if me %}{% url 'workflow:dashboard' %}{% else %}{% url 'accounts:landing' %}{% endif %}">
-        <span class="brand-mark">د</span><span class="brand-name">ديوان</span>
+        <span class="brand-mark">d</span><span class="brand-name">devHive</span>
       </a>
       {% if me %}<span class="chip">{{ me.company.name }}</span>{% endif %}
     </div>

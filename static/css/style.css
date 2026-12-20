@@ -397,6 +397,22 @@ input[type="file"]::file-selector-button {
 .list { display: flex; flex-direction: column; padding: 0; list-style: none; }
 .list > * { min-inline-size: 0; padding-block: 14px; }
 .list > * + * { border-block-start: 1px solid var(--border); }
+.invitation-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.invitation-main { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+.invitation-info { display: flex; flex: 1; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.invitation-email { overflow-wrap: anywhere; }
+.invitation-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.invitation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.invitation-actions form { margin: 0; }
 .req-item { display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer; }
 .req-item:hover { border-color: var(--primary); color: var(--text); }
 .req-item.attention { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); }
@@ -588,6 +604,10 @@ fieldset.field legend { margin-block-end: 6px; padding: 0; font-weight: 700; }
   .user-chip .who { display: none; }
   h1 { font-size: 1.5rem; }
   .card { padding: 16px; }
+  .invitation-item { grid-template-columns: minmax(0, 1fr); }
+  .invitation-main { align-items: flex-start; }
+  .invitation-main > .badge { flex: 0 0 auto; }
+  .invitation-actions { padding-inline-start: 44px; }
   .auth-page { padding: 20px 16px; }
   .landing { gap: 32px; padding: 40px 16px 56px; }
   .hero h1 br { display: none; }

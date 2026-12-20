@@ -7,7 +7,7 @@
     <h1>الاشتراك في باقة {{ plan.name }}</h1>
     <p class="muted">
       المبلغ: <strong>{{ plan.price|floatformat:"2u" }} ريال</strong> لمدة شهر،
-      حتى {{ plan.max_employees }} موظف.
+      {% if plan.max_employees %}حتى {{ plan.max_employees }} موظف{% else %}100 موظف وأكثر · عدد غير محدود{% endif %}.
     </p>
 
     {# Moyasar draws the card form inside this div #}
@@ -26,7 +26,7 @@
       element: ".mysr-form",
       amount: {{ payment.amount }},  // in halalas
       currency: "SAR",
-      description: "{{ 'اشتراك ديوان - باقة '|escapejs }}{{ plan.name|escapejs }}",
+      description: "{{ 'اشتراك devHive - باقة '|escapejs }}{{ plan.name|escapejs }}",
       publishable_api_key: "{{ publishable_key|escapejs }}",
       callback_url: "{{ callback_url|escapejs }}",
       methods: ["creditcard"],

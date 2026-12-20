@@ -95,9 +95,9 @@ class CompanySignupForm(NewPasswordMixin):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        # The email is the username, so it must not be taken
-        if User.objects.filter(username=email).exists():
-            raise forms.ValidationError("هذا الإيميل مسجّل عندنا. جرّب تسجيل الدخول بدلاً من ذلك.")
+        # Email is a global identity: it cannot create accounts in two companies.
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("هذا البريد مسجّل مسبقًا في شركة. استخدم بريدًا آخر أو سجّل الدخول.")
         return email
 
 
@@ -134,11 +134,11 @@ class InviteForm(forms.ModelForm):
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
 
-        if User.objects.filter(username=email).exists():
-            raise forms.ValidationError("هذا الإيميل عنده حساب في ديوان مسبقاً.")
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("هذا البريد مرتبط بحساب شركة مسبقًا.")
 
-        if self.company.invitations.filter(email=email, accepted=False).exists():
-            raise forms.ValidationError("فيه دعوة معلّقة لهذا الإيميل. أعد إرسالها بدل ما تسوي وحدة جديدة.")
+        if Invitation.objects.filter(email__iexact=email, accepted=False).exists():
+            raise forms.ValidationError("هذا البريد لديه دعوة معلّقة لشركة. استخدم الدعوة الموجودة أولًا.")
 
         return email
 

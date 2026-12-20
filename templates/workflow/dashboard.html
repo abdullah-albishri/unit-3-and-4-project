@@ -2,7 +2,10 @@
 {% block title %}الرئيسية{% endblock %}
 {% block content %}
 <section class="page-head">
-  <div class="stack"><h1>أهلاً {{ employee.display_name }} 👋</h1><p class="muted">مهامك وطلباتك وأخبار الشركة في مكان واحد.</p></div>
+  {% now "H" as local_hour %}
+  <div class="stack">
+    <h1>{% if local_hour < "12" %}صباح الخير{% else %}مساء الخير{% endif %} {{ employee.display_name }}</h1>
+  </div>
   <div class="inline">
     {% if perms.projects.manage_projects %}<a class="btn secondary" href="{% url 'projects:create' %}">مشروع جديد</a>{% endif %}
     <a class="btn" href="{% url 'workflow:new_request' %}">طلب جديد</a>

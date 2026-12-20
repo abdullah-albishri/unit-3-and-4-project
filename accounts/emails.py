@@ -30,7 +30,7 @@ def send_invitation_email(request, invitation):
 
     try:
         send_mail(
-            subject=f"دعوة للانضمام إلى {invitation.company.name} في ديوان",
+            subject=f"دعوة للانضمام إلى {invitation.company.name} في devHive",
             message=render_to_string("emails/invitation.txt", context),
             from_email=None,  # uses settings.DEFAULT_FROM_EMAIL
             recipient_list=[invitation.email],
