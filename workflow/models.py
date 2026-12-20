@@ -5,33 +5,37 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Company, Employee
 
 
 class Request(models.Model):
     class Type(models.TextChoices):
-        LEAVE = "leave", "إجازة"
-        IT = "it", "بلاغ تقني"
-        CERTIFICATE = "certificate", "شهادة"
+        LEAVE = "leave", _("إجازة")
+        IT = "it", _("بلاغ تقني")
+        CERTIFICATE = "certificate", _("شهادة")
+        REVIEW = "review", _("تقييم شهري")
+        RESIGNATION = "resignation", _("استقالة")
+        TRAINING = "training", _("تدريب وتطوير")
 
     class Status(models.TextChoices):
-        PENDING_MANAGER = "pending_manager", "بانتظار المدير"
-        PENDING_HR = "pending_hr", "بانتظار HR"
-        APPROVED = "approved", "معتمدة"
-        CANCELLED = "cancelled", "ملغاة"
-        NEW = "new", "جديد"
-        IN_PROGRESS = "in_progress", "قيد العمل"
-        WAITING_EMPLOYEE = "waiting_employee", "بانتظار رد الموظف"
-        RESOLVED = "resolved", "تم الحل"
-        CLOSED = "closed", "مغلق"
-        READY = "ready", "جاهزة للتحميل"
-        REJECTED = "rejected", "مرفوض"
+        PENDING_MANAGER = "pending_manager", _("بانتظار المدير")
+        PENDING_HR = "pending_hr", _("بانتظار HR")
+        APPROVED = "approved", _("معتمدة")
+        CANCELLED = "cancelled", _("ملغاة")
+        NEW = "new", _("جديد")
+        IN_PROGRESS = "in_progress", _("قيد العمل")
+        WAITING_EMPLOYEE = "waiting_employee", _("بانتظار رد الموظف")
+        RESOLVED = "resolved", _("تم الحل")
+        CLOSED = "closed", _("مغلق")
+        READY = "ready", _("جاهزة للتحميل")
+        REJECTED = "rejected", _("مرفوض")
 
     class Priority(models.TextChoices):
-        LOW = "low", "منخفضة"
-        NORMAL = "normal", "عادية"
-        HIGH = "high", "عالية"
+        LOW = "low", _("منخفضة")
+        NORMAL = "normal", _("عادية")
+        HIGH = "high", _("عالية")
 
     company = models.ForeignKey(Company, models.CASCADE, related_name="requests", verbose_name="الشركة")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name="requests", verbose_name="صاحب الطلب")
@@ -57,6 +61,14 @@ class Request(models.Model):
         ("leave", "pending_manager", "cancel"): ("cancelled", "owner", False),
         ("leave", "pending_hr", "hr_approve"): ("approved", "hr", False),
         ("leave", "pending_hr", "hr_reject"): ("rejected", "hr", True),
+        **{(kind, "pending_manager", action): result for kind in ("review", "resignation", "training") for action, result in {
+            "approve": ("pending_hr", "manager", False),
+            "reject": ("rejected", "manager", True),
+        }.items()},
+        **{(kind, "pending_hr", action): result for kind in ("review", "resignation", "training") for action, result in {
+            "hr_approve": ("approved", "hr", False),
+            "hr_reject": ("rejected", "hr", True),
+        }.items()},
         ("it", "new", "take"): ("in_progress", "it", False),
         ("it", "in_progress", "ask"): ("waiting_employee", "assignee", True),
         ("it", "in_progress", "resolve"): ("resolved", "assignee", False),
@@ -97,6 +109,8 @@ class Request(models.Model):
             return cls.Status.NEW
         if type_ == cls.Type.CERTIFICATE:
             return cls.Status.PENDING_HR
+        if type_ in (cls.Type.REVIEW, cls.Type.RESIGNATION, cls.Type.TRAINING):
+            return cls.Status.PENDING_HR if creator_employee.role == Employee.Role.MANAGER else cls.Status.PENDING_MANAGER
         raise ValidationError("نوع الطلب غير صحيح.")
 
     @staticmethod
@@ -128,16 +142,23 @@ class Request(models.Model):
         if who == "manager":
             return not owner and user.pk == self.current_assignee_id and user.has_perm("workflow.approve_leave")
         if who == "hr":
-            permission = "workflow.finalize_leave" if self.type == self.Type.LEAVE else "workflow.issue_certificate"
+            permission = "workflow.issue_certificate" if self.type == self.Type.CERTIFICATE else "workflow.finalize_leave"
             return not owner and user.has_perm(permission)
         return who == "it" and user.has_perm("workflow.handle_it")
 
     def available_actions(self, user):
         return [
-            (action, self.ACTION_LABELS[action], needs_note)
+            (action, self._action_label(action), needs_note)
             for (type_, status, action), (_, who, needs_note) in self.TRANSITIONS.items()
             if (type_, status) == (str(self.type), str(self.status)) and self._is_actor(user, who)
         ]
+
+    def _action_label(self, action):
+        if action == "hr_approve" and self.type != self.Type.LEAVE:
+            return "اعتماد الطلب"
+        if action == "approve" and self.type != self.Type.LEAVE:
+            return "موافقة وتحويل للموارد البشرية"
+        return self.ACTION_LABELS[action]
 
     def clean(self):
         super().clean()
@@ -154,9 +175,14 @@ class Request(models.Model):
             if creating:
                 employee = Employee.objects.get(user_id=self.created_by_id)
                 initial = self.initial_status(self.type, employee)
-                if self.status and self.status != initial:
+                no_manager_fallback = (
+                    initial == self.Status.PENDING_MANAGER
+                    and self.status == self.Status.PENDING_HR
+                    and self.approving_manager_for(employee) is None
+                )
+                if self.status and self.status != initial and not no_manager_fallback:
                     raise ValidationError("يجب إنشاء الطلب في حالته الأولية.")
-                self.status = initial
+                self.status = self.Status.PENDING_HR if no_manager_fallback else initial
                 if initial == self.Status.PENDING_MANAGER:
                     self.current_assignee = self.approving_manager_for(employee)
             else:
@@ -239,10 +265,15 @@ class Request(models.Model):
                 (manager is not None and manager.pk == user.pk)
                 or self.history.filter(changed_by=user).exclude(from_status="").exists()
             )
-        permission = "workflow.handle_it" if self.type == self.Type.IT else "workflow.issue_certificate"
-        return user.has_perm(permission)
+        if self.type == self.Type.IT:
+            return user.has_perm("workflow.handle_it")
+        if self.type == self.Type.CERTIFICATE:
+            return user.has_perm("workflow.issue_certificate")
+        return user.has_perm("workflow.approve_leave") or user.has_perm("workflow.finalize_leave")
 
     def can_edit(self, user):
+        if self.type in (self.Type.REVIEW, self.Type.RESIGNATION, self.Type.TRAINING):
+            return False
         initial = self.status in (self.Status.PENDING_MANAGER, self.Status.NEW) or (self.type == self.Type.CERTIFICATE and self.status == self.Status.PENDING_HR)
         return self._is_actor(user, "owner") and initial and not self.history.exclude(from_status="").exists()
 
@@ -263,6 +294,9 @@ class Request(models.Model):
             "leave": [("pending_manager", "المدير"), ("pending_hr", "HR"), ("approved", "معتمدة")],
             "it": [("new", "جديد"), ("in_progress", "قيد العمل"), ("resolved", "تم الحل"), ("closed", "مغلق")],
             "certificate": [("pending_hr", "عند HR"), ("ready", "جاهزة")],
+            "review": [("pending_manager", "المدير"), ("pending_hr", "HR"), ("approved", "تم التقييم")],
+            "resignation": [("pending_manager", "المدير"), ("pending_hr", "HR"), ("approved", "مكتملة")],
+            "training": [("pending_manager", "المدير"), ("pending_hr", "HR"), ("approved", "معتمد")],
         }
         path = paths.get(str(self.type), [])
         status = "in_progress" if self.status == self.Status.WAITING_EMPLOYEE else str(self.status)

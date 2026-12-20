@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">تدفق عمل الفريق على devHive</title>
+  <desc id="desc">بطاقات مترابطة توضّح انتقال الطلبات والمهام بين أعضاء الفريق</desc>
+  <defs>
+    <linearGradient id="wash" x1="52" y1="28" x2="505" y2="393" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E7EDFF"/>
+      <stop offset="1" stop-color="#F5F7FC"/>
+    </linearGradient>
+    <filter id="softShadow" x="57" y="52" width="452" height="338" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="8"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.15 0 0 0 0 0.29 0 0 0 0.1 0"/>
+      <feBlend in2="SourceGraphic" mode="normal"/>
+    </filter>
+  </defs>
+  <rect x="12" y="12" width="536" height="396" rx="34" fill="url(#wash)"/>
+  <circle cx="90" cy="86" r="28" fill="#D5E2FF"/>
+  <circle cx="472" cy="328" r="36" fill="#DFF2EA"/>
+  <g filter="url(#softShadow)">
+    <rect x="82" y="64" width="396" height="292" rx="24" fill="#FFFFFF"/>
+    <rect x="82.75" y="64.75" width="394.5" height="290.5" rx="23.25" stroke="#DDE5F1" stroke-width="1.5"/>
+    <text x="444" y="98" fill="#17233A" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="end">من الطلب إلى الإنجاز</text>
+    <text x="444" y="118" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="10" text-anchor="end">مسار واضح، وفريق يعرف خطوته الجاية</text>
+    <path d="M389 165H310M250 165H171" stroke="#C5D1E5" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+    <path d="M315 159L307 165L315 171M176 159L168 165L176 171" stroke="#8EA1C0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="372" y="142" width="74" height="48" rx="13" fill="#EFF3FF" stroke="#DCE5FF"/>
+    <circle cx="427" cy="165" r="10" fill="#D9E3FF"/>
+    <path d="M423 165L426 168L431 162" stroke="#3154C8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="278" y="142" width="74" height="48" rx="13" fill="#F1F8F4" stroke="#DDEFE4"/>
+    <circle cx="333" cy="165" r="10" fill="#D9F0E2"/>
+    <path d="M329 165L332 168L337 162" stroke="#277A52" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="180" y="142" width="74" height="48" rx="13" fill="#FFF6EB" stroke="#F4E5D2"/>
+    <circle cx="235" cy="165" r="10" fill="#FFE8C9"/>
+    <path d="M235 160V165L238 167" stroke="#A96122" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="409" y="222" fill="#17233A" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">إرسال الطلب</text>
+    <text x="315" y="222" fill="#17233A" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">مراجعة المدير</text>
+    <text x="217" y="222" fill="#17233A" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">اعتماد الموارد</text>
+    <rect x="112" y="249" width="336" height="70" rx="16" fill="#F7F9FD"/>
+    <circle cx="410" cy="284" r="17" fill="#E5EAFF"/>
+    <circle cx="410" cy="280" r="5" fill="#6976A8"/>
+    <path d="M400 293C402 285 418 285 420 293" fill="#6976A8"/>
+    <text x="381" y="278" fill="#17233A" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="end">إجازة سنوية</text>
+    <text x="381" y="296" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="9" text-anchor="end">وصل الطلب إلى مدير القسم</text>
+    <rect x="135" y="270" width="62" height="24" rx="12" fill="#E7F4EC"/>
+    <text x="166" y="286" fill="#277A52" font-family="Arial,sans-serif" font-size="9" font-weight="700" text-anchor="middle">تمت الموافقة</text>
+  </g>
+  <g>
+    <rect x="16" y="281" width="134" height="66" rx="16" fill="#FFFFFF" stroke="#E0E7F2"/>
+    <rect x="30" y="296" width="34" height="34" rx="12" fill="#E0F3E9"/>
+    <path d="M40 313L46 319L56 306" stroke="#277A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="129" y="306" fill="#17233A" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="end">حالة محدثة</text>
+    <text x="129" y="322" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="8" text-anchor="end">والفريق على اطلاع</text>
+  </g>
+</svg>

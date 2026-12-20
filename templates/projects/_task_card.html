@@ -1,23 +1,23 @@
-{# One task on the board or in a list. Needs: task. Optional: draggable, show_project, can_manage (may approve) #}
+{% load i18n %}{# One task on the board or in a list. Needs: task. Optional: draggable, show_project, can_manage (may approve) #}
 <div class="task-card{% if task.is_overdue %} overdue{% endif %}{% if task.assignee_id == request.user.id %} mine{% endif %}"
      {% if draggable %}draggable="true" data-task="{{ task.pk }}" data-url="{% url 'projects:task_status' task.pk %}"{% endif %}>
   <a class="task-link" href="{{ task.get_absolute_url }}" draggable="false"><strong>{{ task.title }}</strong></a>
 
   <span class="inline tight">
-    {% if task.assignee_id == request.user.id %}<span class="badge mine-badge">مهمتك</span>{% endif %}
+    {% if task.assignee_id == request.user.id %}<span class="badge mine-badge">{% trans "مهمتك" %}</span>{% endif %}
     <span class="badge {{ task.priority_tone }}">{{ task.get_priority_display }}</span>
     {% if task.due_date %}
       <span class="badge {% if task.is_overdue %}high{% elif task.is_due_soon %}warning{% else %}muted{% endif %}">
-        {% if task.is_overdue %}متأخرة · {% endif %}{{ task.due_date|date:"d/m" }}
+        {% if task.is_overdue %}{% trans "متأخرة" %} · {% endif %}{{ task.due_date|date:"d/m" }}
       </span>
     {% endif %}
     {% if show_project %}<span class="muted small">{{ task.project.name }}</span>{% endif %}
   </span>
 
   {% if task.assignee %}
-    <span class="inline tight muted small"><span class="avatar xs">{{ task.assignee.employee.initial }}</span>المكلّف: {% if task.assignee_id == request.user.id %}أنت{% else %}{{ task.assignee.get_full_name|default:task.assignee.email }}{% endif %}</span>
+    <span class="inline tight muted small"><span class="avatar xs">{{ task.assignee.employee.initial }}</span>{% trans "المكلّف:" %} {% if task.assignee_id == request.user.id %}{% trans "أنت" %}{% else %}{{ task.assignee.get_full_name|default:task.assignee.email }}{% endif %}</span>
   {% else %}
-    <span class="muted small">بدون مكلّف{% if can_manage %} — <a class="task-action-link" href="{% url 'projects:task_edit' task.pk %}">كلّف أحد</a>{% endif %}</span>
+    <span class="muted small">{% trans "بدون مكلّف" %}{% if can_manage %} — <a class="task-action-link" href="{% url 'projects:task_edit' task.pk %}">{% trans "كلّف أحد" %}</a>{% endif %}</span>
   {% endif %}
 
   {# Quick actions: the next step for this person, without opening the task #}
@@ -26,13 +26,13 @@
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
       {% if task.assignee_id == request.user.id and task.status == "todo" %}
-        <button type="submit" name="status" value="in_progress" class="btn soft sm">ابدأ العمل</button>
+        <button type="submit" name="status" value="in_progress" class="btn soft sm">{% trans "ابدأ العمل" %}</button>
       {% elif task.assignee_id == request.user.id and task.status == "in_progress" %}
-        <button type="submit" name="status" value="review" class="btn sm">سلّمت المهمة ✓</button>
-        <a class="btn ghost sm" href="{{ task.get_absolute_url }}#deliver">مع ملاحظة</a>
+        <button type="submit" name="status" value="review" class="btn sm">{% trans "سلّمت المهمة" %} ✓</button>
+        <a class="btn ghost sm" href="{{ task.get_absolute_url }}#deliver">{% trans "مع ملاحظة" %}</a>
       {% elif can_manage and task.status == "review" %}
-        <button type="submit" name="status" value="done" class="btn sm">اعتماد ✓</button>
-        <a class="btn ghost sm" href="{{ task.get_absolute_url }}#review">إرجاع</a>
+        <button type="submit" name="status" value="done" class="btn sm">{% trans "اعتماد" %} ✓</button>
+        <a class="btn ghost sm" href="{{ task.get_absolute_url }}#review">{% trans "إرجاع" %}</a>
       {% endif %}
     </form>
   {% endif %}
