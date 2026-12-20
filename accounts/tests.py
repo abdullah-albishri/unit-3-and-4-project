@@ -1,7 +1,13 @@
-from django.test import TestCase
+import shutil
+import tempfile
+from pathlib import Path
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Company, Department, Employee
+from projects.models import Project, Task
 from projects.tests import make_user
 
 
@@ -97,3 +103,85 @@ class LandingTests(TestCase):
         response = self.client.post(reverse("accounts:logout"))
         self.assertRedirects(response, reverse("accounts:landing"), fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse("accounts:landing")), "سجّلت خروج")
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+
+
+class ProfileFilesTests(TestCase):
+    """Profile photo, social links and the tasks tab."""
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        settings = override_settings(MEDIA_ROOT=self.media)
+        settings.enable()
+        self.addCleanup(settings.disable)
+
+        company = Company.objects.create(name="A")
+        self.manager = make_user(company, "boss", "manager")
+        self.hr = make_user(company, "hr", "hr")
+        self.staff = make_user(company, "ali")
+        self.colleague = make_user(company, "omar")
+        self.outsider = make_user(Company.objects.create(name="B"), "z", "manager")
+        self.pk = self.staff.employee.pk
+        self.profile_url = reverse("accounts:profile", args=[self.pk])
+
+    def stored_files(self):
+        return [p for p in Path(self.media).rglob("*") if p.is_file()]
+
+    def status(self, user, url):
+        self.client.force_login(user)
+        response = self.client.get(url)
+        response.close()
+        return response.status_code
+
+    def test_bad_photos_rejected(self):
+        self.client.force_login(self.staff)
+        url = reverse("accounts:photo_upload")
+        self.client.post(url, {"photo": SimpleUploadedFile("x.png", b"<script>alert(1)</script>")})
+        with override_settings(MAX_UPLOAD_SIZE=5):
+            self.client.post(url, {"photo": SimpleUploadedFile("big.png", PNG)})
+        self.assertEqual(self.stored_files(), [])
+
+    def test_tasks_tab_follows_project_access(self):
+        company = self.staff.employee.company
+        shared = Project.objects.create(company=company, name="Shared", owner=self.manager)
+        shared.members.add(self.colleague)
+        secret = Project.objects.create(company=company, name="Secret", owner=self.manager)
+        Task.objects.create(project=shared, title="shared-task", assignee=self.staff, status="in_progress")
+        Task.objects.create(project=secret, title="secret-task", assignee=self.staff, status="review")
+
+        for user, sees_secret in [(self.staff, True), (self.manager, True), (self.colleague, False), (self.hr, False)]:
+            self.client.force_login(user)
+            page = self.client.get(self.profile_url)
+            titles = [task.title for _, items in page.context["task_groups"] for task in items]
+            self.assertEqual("secret-task" in titles, sees_secret, user)
+            self.assertEqual("shared-task" in titles, user != self.hr, user)
+            # Only project managers may approve from here, not HR
+            self.assertEqual("اعتماد" in page.content.decode(), user == self.manager, user)
+
+    def test_photo(self):
+        self.client.force_login(self.staff)
+        for _ in range(2):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(reverse("accounts:photo_upload"), {"photo": SimpleUploadedFile("me.png", PNG)})
+        self.assertEqual(len(self.stored_files()), 1)
+        url = reverse("accounts:employee_photo", args=[self.pk])
+        self.assertContains(self.client.get(self.profile_url), url)
+        self.assertEqual(self.status(self.colleague, url), 200)
+        self.assertEqual(self.status(self.outsider, url), 404)
+
+        self.client.force_login(self.staff)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("accounts:photo_delete"))
+        self.assertEqual(self.stored_files(), [])
+        self.assertEqual(self.status(self.staff, url), 404)
+
+    def test_social_links(self):
+        self.client.force_login(self.staff)
+        url = reverse("accounts:my_profile")
+        bad = self.client.post(url, {"first_name": "Ali", "linkedin": "https://evil.example/linkedin.com"})
+        self.assertEqual(bad.status_code, 200)
+        self.client.post(url, {"first_name": "Ali", "linkedin": "https://www.linkedin.com/in/ali"})
+        self.assertContains(self.client.get(self.profile_url), "https://www.linkedin.com/in/ali")

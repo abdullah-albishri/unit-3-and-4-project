@@ -145,7 +145,7 @@
               <tr>
                 <td>
                   <a class="inline plain" href="{% url 'accounts:profile' emp.pk %}">
-                    <span class="avatar sm">{{ emp.initial }}</span>
+                    {% include "partials/avatar.html" with person=emp size="sm" %}
                     <div>
                       <strong>{{ emp.display_name }}</strong>
                       <div class="muted small" dir="ltr">{{ emp.user.email }}</div>

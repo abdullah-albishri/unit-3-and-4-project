@@ -30,6 +30,7 @@
       <section class="card">
         <h2>التفاصيل</h2>
         {% if task.description %}<p class="pre-line">{{ task.description }}</p>{% else %}<p class="muted">ما فيه تفاصيل.</p>{% endif %}
+        {% include "partials/attachments.html" with files=task_files %}
       </section>
 
       {# ---------- What this person should do next ---------- #}
@@ -45,13 +46,14 @@
           <section class="card" id="deliver">
             <h2>خلّصت؟ سلّم المهمة</h2>
             <p class="muted small">يوصل للمسؤول تنبيه وإيميل فيه ملاحظتك، وتنتقل المهمة لعمود «بانتظار المراجعة» لين يعتمدها.</p>
-            <form method="post" action="{% url 'projects:task_status' task.pk %}" class="form">
+            <form method="post" action="{% url 'projects:task_status' task.pk %}" enctype="multipart/form-data" class="form">
               {% csrf_token %}
               <input type="hidden" name="status" value="review">
               <div class="field">
                 <label for="deliver-note">وش سويت؟ <span class="muted small">(اختياري)</span></label>
-                <textarea id="deliver-note" name="note" rows="3" placeholder="مثال: خلّصت التصاميم، الملفات في المجلد المشترك: …"></textarea>
+                <textarea id="deliver-note" name="note" rows="3" placeholder="مثال: خلّصت التصاميم، وعدّلت الألوان مثل ما طلبت."></textarea>
               </div>
+              {% include "partials/field.html" with field=note_files.files %}
               <button type="submit" class="btn">سلّمت المهمة ✓</button>
             </form>
           </section>
@@ -61,7 +63,7 @@
           <section class="role-banner done"><span><strong>اعتُمدت المهمة ✓</strong> شكراً على شغلك.</span></section>
         {% endif %}
       {% elif not can_manage %}
-        <section class="role-banner waiting"><span>هذي المهمة مكلّف فيها <strong>{{ task.assignee.get_full_name|default:task.assignee.email|default:"لا أحد للحين" }}</strong>، وأنت تقدر تتابعها وتعلّق بس.</span></section>
+        <section class="role-banner waiting"><span>هذي المهمة مكلّف فيها <strong>{% if task.assignee %}{{ task.assignee.get_full_name|default:task.assignee.email }}{% else %}لا أحد للحين{% endif %}</strong>، وأنت تقدر تتابعها وتعلّق بس.</span></section>
       {% endif %}
 
       {% if can_manage and task.status == "review" %}
@@ -110,15 +112,17 @@
             <span class="avatar sm">{{ c.author.get_full_name|default:c.author.email|first|upper }}</span>
             <div>
               <div class="meta"><strong>{{ c.author.get_full_name|default:c.author.email }}</strong><time>{{ c.created_at|date:"d/m/Y H:i" }}</time></div>
-              <div class="bubble">{{ c.text }}</div>
+              {% if c.text %}<div class="bubble">{{ c.text }}</div>{% endif %}
+              {% include "partials/attachments.html" with files=c.files.all %}
             </div>
           </article>
         {% empty %}
           <div class="empty">ما فيه تعليقات. اكتب تحديث عن الشغل أو اسأل سؤال.</div>
         {% endfor %}
-        <form method="post" action="{% url 'projects:task_comment' task.pk %}" class="form">
+        <form method="post" action="{% url 'projects:task_comment' task.pk %}" enctype="multipart/form-data" class="form">
           {% csrf_token %}
           {% include "partials/field.html" with field=comment_form.text %}
+          {% include "partials/field.html" with field=comment_form.files %}
           <button class="btn" type="submit">إرسال</button>
         </form>
       </section>
@@ -129,7 +133,7 @@
       <dl class="facts">
         <dt>المكلّف</dt>
         <dd>{% if task.assignee %}<a href="{% url 'accounts:profile' task.assignee.employee.pk %}">{{ task.assignee.get_full_name|default:task.assignee.email }}</a>{% else %}بدون تكليف{% endif %}</dd>
-        <dt>أنشأها</dt><dd>{{ task.created_by.get_full_name|default:task.created_by.email|default:"—" }}</dd>
+        <dt>أنشأها</dt><dd>{% if task.created_by %}{{ task.created_by.get_full_name|default:task.created_by.email }}{% else %}—{% endif %}</dd>
         <dt>التسليم</dt><dd>{{ task.due_date|date:"d/m/Y"|default:"بدون موعد" }}</dd>
         <dt>أُنشئت</dt><dd>{{ task.created_at|date:"d/m/Y" }}</dd>
         {% if task.completed_at %}<dt>اكتملت</dt><dd>{{ task.completed_at|date:"d/m/Y H:i" }}</dd>{% endif %}

@@ -1,10 +1,13 @@
+import tempfile
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Company, Employee
@@ -137,3 +140,72 @@ class ChatUnreadAndDirectTests(TestCase):
         self.client.force_login(self.a)
         self.client.post(reverse("chat:leave", args=[group.pk]))
         self.assertFalse(group.participants.filter(pk=self.a.pk).exists())
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+
+
+class ChatFilesTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(media.cleanup)
+        self.media = Path(media.name)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+
+        company = Company.objects.create(name="Files")
+        self.users = []
+        for name in ["one", "two", "three"]:
+            user = get_user_model().objects.create_user(username=name)
+            Employee.objects.create(user=user, company=company)
+            self.users.append(user)
+        self.conversation = Conversation.objects.create(company=company)
+        self.conversation.participants.add(*self.users[:2])
+        self.client.force_login(self.users[0])
+
+    def send(self, *uploads, text=""):
+        return self.client.post(
+            reverse("chat:send", args=[self.conversation.pk]),
+            {"text": text, "files": [SimpleUploadedFile(name, content) for name, content in uploads]},
+            HTTP_X_REQUESTED_WITH="fetch",
+        )
+
+    def test_files_without_text_reach_only_participants(self):
+        response = self.send(("صورة.png", PNG), ("report.pdf", b"%PDF-1.4"))
+        self.assertEqual(response.status_code, 200)
+        image, pdf = response.json()["message"]["files"]
+        self.assertEqual((image["name"], image["image"], pdf["image"]), ("صورة.png", True, False))
+
+        self.client.force_login(self.users[1])
+        polled = self.client.get(reverse("chat:messages", args=[self.conversation.pk])).json()["messages"]
+        self.assertEqual(len(polled[0]["files"]), 2)
+        self.assertContains(self.client.get(reverse("chat:detail", args=[self.conversation.pk])), image["url"])
+        for file, disposition in [(image, "inline"), (pdf, "attachment")]:
+            download = self.client.get(file["url"])
+            self.assertTrue(download["Content-Disposition"].startswith(disposition))
+            self.assertEqual(download["X-Content-Type-Options"], "nosniff")
+            download.close()
+
+        self.client.force_login(self.users[2])
+        self.assertEqual(self.client.get(image["url"]).status_code, 404)
+
+    def test_bad_files_send_nothing(self):
+        bad = [
+            [("x.exe", b"MZ")], [("x.svg", b"<svg/>")], [("x.html", b"<p>")], [("fake.png", b"<script>")],
+            [(f"{i}.txt", b"a") for i in range(6)],
+        ]
+        for uploads in bad:
+            response = self.send(*uploads, text="hi")
+            self.assertEqual(response.status_code, 400, uploads)
+            self.assertTrue(response.json()["error"])
+        with override_settings(MAX_UPLOAD_SIZE=3):
+            self.assertEqual(self.send(("big.txt", b"12345")).status_code, 400)
+        self.assertEqual(self.send(text="  ").status_code, 400)
+        self.assertFalse(Message.objects.exists())
+
+    def test_deleting_conversation_removes_files(self):
+        self.send(("a.txt", b"hello"))
+        self.assertEqual(len([p for p in self.media.rglob("*") if p.is_file()]), 1)
+        self.conversation.delete()
+        self.assertEqual([p for p in self.media.rglob("*") if p.is_file()], [])

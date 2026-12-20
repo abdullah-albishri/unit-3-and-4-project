@@ -61,7 +61,7 @@
           <span class="bell-count" data-badge="notifications"{% if not unread_notifications %} hidden{% endif %}>{{ unread_notifications }}</span>
         </a>
         <a class="user-chip plain" href="{% url 'accounts:profile' me.pk %}" title="ملفي الشخصي">
-          <span class="avatar">{{ me.initial }}</span>
+          {% include "partials/avatar.html" with person=me size="" %}
           <span class="who">
             <strong>{{ me.display_name }}</strong>
             <small>{{ me.job_title|default:me.get_role_display }}{% if me.department %} · {{ me.department.name }}{% endif %}</small>
@@ -99,7 +99,7 @@
         <span class="nav-sep" aria-hidden="true"></span>
         <a href="{% url 'accounts:team' %}"{% if ns == "accounts" and page == "team" %} class="active" aria-current="page"{% endif %}>{% trans "الفريق" %}</a>
         <a href="{% url 'accounts:departments' %}"{% if ns == "accounts" and page in "departments department_detail department_create department_edit" %} class="active" aria-current="page"{% endif %}>{% trans "الأقسام" %}</a>
-        <a href="{% url 'accounts:my_profile' %}"{% if ns == "accounts" and page == "my_profile" %} class="active" aria-current="page"{% endif %}>{% trans "ملفي" %}</a>
+        <a href="{% url 'accounts:profile' me.pk %}"{% if ns == "accounts" and page == "my_profile" or ns == "accounts" and page == "profile" and is_me %} class="active" aria-current="page"{% endif %}>{% trans "ملفي" %}</a>
         {% if me.role == "manager" %}
           <a href="{% url 'accounts:billing' %}"{% if ns == "accounts" and page == "billing" %} class="active" aria-current="page"{% endif %}>{% trans "الاشتراك" %}</a>
         {% endif %}

@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from accounts.attachments import Attachment
 from accounts.models import Company, Department, Employee
 
 MANAGE_PERM = "projects.manage_projects"
@@ -197,7 +198,8 @@ class Task(models.Model):
 class TaskComment(models.Model):
     task = models.ForeignKey(Task, models.CASCADE, related_name="comments", verbose_name="المهمة")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, verbose_name="الكاتب")
-    text = models.TextField("النص")
+    # Empty only when the comment has files
+    text = models.TextField("النص", blank=True)
     created_at = models.DateTimeField("الوقت", auto_now_add=True)
 
     class Meta:
@@ -207,3 +209,27 @@ class TaskComment(models.Model):
 
     def __str__(self):
         return self.text[:80]
+
+
+class TaskFile(Attachment):
+    """A file on the task itself (comment is empty) or on one of its comments."""
+
+    task = models.ForeignKey(Task, models.CASCADE, related_name="files", verbose_name="المهمة")
+    comment = models.ForeignKey(
+        TaskComment, models.CASCADE, null=True, blank=True, related_name="files", verbose_name="التعليق"
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.SET_NULL, null=True, related_name="+", verbose_name="رفعه"
+    )
+
+    class Meta(Attachment.Meta):
+        verbose_name = "مرفق مهمة"
+        verbose_name_plural = "مرفقات المهام"
+
+    @property
+    def url(self):
+        return reverse("projects:task_file", args=[self.task_id, self.pk])
+
+    @property
+    def delete_url(self):
+        return reverse("projects:task_file_delete", args=[self.task_id, self.pk])

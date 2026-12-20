@@ -12,7 +12,12 @@ from django.conf import settings
 from django.contrib.auth.models import Group, Permission
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.urls import reverse
 from django.utils import timezone
+
+from .uploads import photo_path
 
 
 # =============================================================================
@@ -187,6 +192,12 @@ class Employee(models.Model):
     )
     bio = models.TextField("نبذة", max_length=500, blank=True)
     leave_balance = models.PositiveIntegerField("رصيد الإجازات (أيام)", default=21)
+    # Private file, shown only through views.employee_photo
+    photo = models.FileField("الصورة الشخصية", upload_to=photo_path, blank=True)
+    linkedin = models.URLField("لينكدإن", blank=True)
+    twitter = models.URLField("إكس (تويتر)", blank=True)
+    instagram = models.URLField("إنستقرام", blank=True)
+    facebook = models.URLField("فيسبوك", blank=True)
 
     class Meta:
         verbose_name = "موظف"
@@ -210,6 +221,24 @@ class Employee(models.Model):
         return self.display_name[:1].upper()
 
     @property
+    def photo_url(self):
+        """Link to the photo, or "". ?v= changes with every new photo, so browsers don't show the old one."""
+        if not self.photo:
+            return ""
+        version = self.photo.name.rsplit("/", 1)[-1][:8]
+        return f"{reverse('accounts:employee_photo', args=[self.pk])}?v={version}"
+
+    @property
+    def social_links(self):
+        """Every social network as (icon name, label, url). The url is "" when not filled in."""
+        return [
+            ("linkedin", "لينكدإن", self.linkedin),
+            ("twitter", "إكس", self.twitter),
+            ("instagram", "إنستقرام", self.instagram),
+            ("facebook", "فيسبوك", self.facebook),
+        ]
+
+    @property
     def whatsapp_number(self):
         """The phone in international form for wa.me links: 0551234567 -> 966551234567."""
         digits = "".join(ch for ch in self.phone if ch.isdigit())
@@ -230,6 +259,13 @@ class Employee(models.Model):
         # Staff has no group: they only have the basics every employee has
         if self.role in groups:
             self.user.groups.add(groups[self.role])
+
+
+@receiver(post_delete, sender=Employee)
+def delete_photo_file(sender, instance, **kwargs):
+    """Django keeps files on disk when a row is deleted, so remove the photo too."""
+    if instance.photo:
+        instance.photo.delete(save=False)
 
 
 # Permissions each role gets, as "app_label.codename".

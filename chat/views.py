@@ -8,11 +8,12 @@ from django.utils import timezone
 from django.utils.dateformat import time_format
 from django.views.decorators.http import require_GET, require_POST
 
+from accounts.attachments import first_error, save_attachments, serve_attachment
 from accounts.decorators import employee_required
 from accounts.utils import company_of
 from workflow.ai import suggest_reply, summarize
 from .forms import MessageForm, NewConversationForm
-from .models import Conversation, Message, mark_read, with_unread
+from .models import Conversation, Message, MessageFile, mark_read, with_unread
 
 
 def my_conversations(request):
@@ -26,6 +27,7 @@ def get_conversation(request, pk):
 def message_json(message, user):
     sender = message.sender.get_full_name() or message.sender.email or message.sender.get_username()
     return {"id": message.pk, "sender": sender, "text": message.text,
+            "files": [{"name": f.name, "url": f.url, "image": f.is_image, "size": f.size_label} for f in message.files.all()],
             "mine": message.sender_id == user.pk, "time": time_format(timezone.localtime(message.created_at), "H:i")}
 
 
@@ -47,7 +49,7 @@ def chat_page(request, pk=None):
     context = {"items": items, "active": active, "query": query, "message_form": MessageForm()}
     if active:
         context.update({"active_title": active.title_for(request.user),
-                        "messages_list": active.messages.select_related("sender").order_by("created_at", "pk"),
+                        "messages_list": active.messages.select_related("sender").prefetch_related("files").order_by("created_at", "pk"),
                         "last_id": active.messages.order_by("-pk").values_list("pk", flat=True).first() or 0})
     return render(request, "chat/chat.html", context)
 
@@ -84,19 +86,30 @@ def new_conversation(request):
 @require_POST
 def send_message(request, pk):
     conversation = get_conversation(request, pk)
-    form = MessageForm(request.POST)
+    form = MessageForm(request.POST, request.FILES)
     if not form.is_valid():
-        error = form.errors.get("text", ["الرسالة غير صالحة."])[0]
+        error = first_error(form)
         if request.headers.get("X-Requested-With") == "fetch":
             return JsonResponse({"error": error}, status=400)
         messages.error(request, error)
         return redirect("chat:detail", pk=pk)
-    message = Message.objects.create(conversation=conversation, sender=request.user, text=form.cleaned_data["text"])
+    # Together, so nobody receives the message before its files are ready
+    with transaction.atomic():
+        message = Message.objects.create(conversation=conversation, sender=request.user, text=form.cleaned_data["text"])
+        save_attachments(MessageFile, form.cleaned_data["files"], message=message)
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=timezone.now())
     mark_read(conversation, request.user)
     if request.headers.get("X-Requested-With") == "fetch":
         return JsonResponse({"message": message_json(message, request.user)})
     return redirect("chat:detail", pk=pk)
+
+
+@employee_required
+@require_GET
+def message_file(request, pk, file_pk):
+    """Only people in the conversation can open its files."""
+    conversation = get_conversation(request, pk)
+    return serve_attachment(get_object_or_404(MessageFile, pk=file_pk, message__conversation=conversation))
 
 
 @employee_required
@@ -107,7 +120,7 @@ def poll_messages(request, pk):
         after = max(0, int(request.GET.get("after", "0")))
     except (TypeError, ValueError):
         after = 0
-    messages_qs = list(conversation.messages.filter(pk__gt=after).select_related("sender").order_by("pk")[:100])
+    messages_qs = list(conversation.messages.filter(pk__gt=after).select_related("sender").prefetch_related("files").order_by("pk")[:100])
     if messages_qs:
         mark_read(conversation, request.user)
     return JsonResponse({"messages": [message_json(item, request.user) for item in messages_qs]})
@@ -118,7 +131,7 @@ def poll_messages(request, pk):
 def summarize_chat(request, pk):
     conversation = get_conversation(request, pk)
     visible_messages = conversation.messages.select_related("sender").order_by("created_at", "pk")
-    lines = [f"{item.sender.get_full_name() or item.sender.email}: {item.text}" for item in visible_messages]
+    lines = [f"{item.sender.get_full_name() or item.sender.email}: {item.preview}" for item in visible_messages]
     return JsonResponse(summarize(lines, request.user))
 
 
@@ -127,7 +140,7 @@ def summarize_chat(request, pk):
 def suggest_chat_reply(request, pk):
     conversation = get_conversation(request, pk)
     visible_messages = conversation.messages.select_related("sender").order_by("created_at", "pk")
-    lines = [f"{item.sender.get_full_name() or item.sender.email}: {item.text}" for item in visible_messages]
+    lines = [f"{item.sender.get_full_name() or item.sender.email}: {item.preview}" for item in visible_messages]
     return JsonResponse(suggest_reply(lines, request.user))
 
 

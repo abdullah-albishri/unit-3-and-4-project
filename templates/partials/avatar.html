@@ -1,0 +1,1 @@
+{# The person's photo, or the first letter of their name. Usage: with person=employee size="sm" #}<span class="avatar {{ size }}{% if person.photo %} has-photo{% endif %}">{% if person.photo %}<img src="{{ person.photo_url }}" alt="">{% else %}{{ person.initial }}{% endif %}</span>

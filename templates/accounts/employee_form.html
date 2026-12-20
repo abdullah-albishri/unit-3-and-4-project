@@ -5,7 +5,7 @@
 {% block content %}
   <div class="narrow card">
     <div class="inline">
-      <span class="avatar">{{ employee.initial }}</span>
+      {% include "partials/avatar.html" with person=employee size="" %}
       <div>
         <h1>تعديل {{ employee.display_name }}</h1>
         <p class="muted small" dir="ltr">{{ employee.user.email }}</p>
