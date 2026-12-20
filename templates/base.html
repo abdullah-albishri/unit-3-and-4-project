@@ -27,9 +27,9 @@
   <header class="topbar{% if not me %} topbar-public{% endif %}">
     <div class="inline">
       <a class="brand" href="{% if me %}{% url 'workflow:dashboard' %}{% else %}{% url 'accounts:landing' %}{% endif %}">
-        <span class="brand-mark">d</span><span class="brand-name">devHive</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="brand-hive-outline" d="m24 4 16 9.2v18.4L24 41l-16-9.4V13.2L24 4Z"/><path class="brand-hive-d" fill-rule="evenodd" d="M16 13h7.5c7.1 0 11.5 4.2 11.5 11s-4.4 11-11.5 11H16V13Zm5 4.5v13h2.2c4.4 0 6.8-2.4 6.8-6.5s-2.4-6.5-6.8-6.5H21Z"/><path class="brand-hive-cell" d="m36.5 31 2 1.2v2.3l-2 1.2-2-1.2v-2.3l2-1.2Z"/></svg></span><span class="brand-name"><span class="brand-dev">dev</span><span class="brand-hive">Hive</span></span>
       </a>
-      {% if me %}<span class="chip">{{ me.company.name }}</span>{% endif %}
+      {% if me %}<span class="chip company-chip" title="الشركة التي ينتمي إليها حسابك" aria-label="{{ me.company.name }}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14M5 17V6l5-3 5 3v11M8 8h.01M12 8h.01M8 11h.01M12 11h.01M9 17v-3h2v3"/></svg><strong>{{ me.company.name }}</strong></span>{% endif %}
     </div>
 
     {% if not me %}

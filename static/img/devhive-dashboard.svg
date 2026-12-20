@@ -3,7 +3,7 @@
   <desc id="desc">معاينة توضيحية للوحة المشاريع والمهام والتنبيهات في devHive</desc>
   <defs>
     <linearGradient id="backdrop" x1="70" y1="55" x2="690" y2="550" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#E6EEFF"/>
+      <stop stop-color="#F8F5EF"/>
       <stop offset="1" stop-color="#F4F7FC"/>
     </linearGradient>
     <linearGradient id="panel" x1="135" y1="90" x2="610" y2="500" gradientUnits="userSpaceOnUse">
@@ -22,47 +22,47 @@
     </filter>
   </defs>
   <rect x="18" y="18" width="724" height="564" rx="42" fill="url(#backdrop)"/>
-  <circle cx="654" cy="115" r="54" fill="#D6E2FF"/>
+  <circle cx="654" cy="115" r="54" fill="#F2E8D4"/>
   <circle cx="107" cy="493" r="35" fill="#D9F5EC"/>
   <g filter="url(#shadow)">
     <rect x="83" y="65" width="594" height="458" rx="24" fill="url(#panel)"/>
-    <rect x="83.75" y="65.75" width="592.5" height="456.5" rx="23.25" stroke="#DCE4F0" stroke-width="1.5"/>
+    <rect x="83.75" y="65.75" width="592.5" height="456.5" rx="23.25" stroke="#E7E0D4" stroke-width="1.5"/>
     <path d="M84 91C84 76.64 95.64 65 110 65H650C664.36 65 676 76.64 676 91V112H84V91Z" fill="#FFFFFF"/>
-    <circle cx="107" cy="89" r="4" fill="#D5DDEA"/>
-    <circle cx="121" cy="89" r="4" fill="#D5DDEA"/>
-    <circle cx="135" cy="89" r="4" fill="#D5DDEA"/>
+    <circle cx="107" cy="89" r="4" fill="#E7E0D4"/>
+    <circle cx="121" cy="89" r="4" fill="#E7E0D4"/>
+    <circle cx="135" cy="89" r="4" fill="#E7E0D4"/>
     <rect x="520" y="81" width="123" height="16" rx="8" fill="#F1F4F9"/>
     <rect x="638" y="112" width="38" height="410" fill="#F7F9FD"/>
-    <rect x="646" y="126" width="22" height="22" rx="7" fill="#2448C5"/>
+    <rect x="646" y="126" width="22" height="22" rx="7" fill="#19345C"/>
     <path d="M658 131L651 143H665L658 131Z" fill="#FFFFFF"/>
-    <rect x="652" y="163" width="10" height="10" rx="3" fill="#C6D2E5"/>
-    <rect x="652" y="188" width="10" height="10" rx="3" fill="#C6D2E5"/>
-    <rect x="652" y="213" width="10" height="10" rx="3" fill="#C6D2E5"/>
-    <rect x="652" y="238" width="10" height="10" rx="3" fill="#C6D2E5"/>
+    <rect x="652" y="163" width="10" height="10" rx="3" fill="#D2C7B5"/>
+    <rect x="652" y="188" width="10" height="10" rx="3" fill="#D2C7B5"/>
+    <rect x="652" y="213" width="10" height="10" rx="3" fill="#D2C7B5"/>
+    <rect x="652" y="238" width="10" height="10" rx="3" fill="#D2C7B5"/>
     <text x="623" y="143" fill="#17233A" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="end">مساحة الفريق</text>
-    <text x="623" y="164" fill="#8190A7" font-family="Arial,sans-serif" font-size="10" text-anchor="end">الأحد، ١٥ ديسمبر</text>
-    <rect x="106" y="181" width="514" height="102" rx="16" fill="#F4F7FF"/>
-    <rect x="578" y="197" width="25" height="25" rx="8" fill="#DDE7FF"/>
-    <path d="M585 210L590 205L596 211" stroke="#3154C8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="623" y="164" fill="#7C6F58" font-family="Arial,sans-serif" font-size="10" text-anchor="end">الأحد، ١٥ ديسمبر</text>
+    <rect x="106" y="181" width="514" height="102" rx="16" fill="#F8F5EF"/>
+    <rect x="578" y="197" width="25" height="25" rx="8" fill="#F2E8D4"/>
+    <path d="M585 210L590 205L596 211" stroke="#19345C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="561" y="209" fill="#17233A" font-family="Arial,sans-serif" font-size="15" font-weight="700" text-anchor="end">تقدم هذا الأسبوع</text>
     <text x="561" y="230" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="10" text-anchor="end">توزيع المهام على الفريق</text>
-    <text x="144" y="238" fill="#2448C5" font-family="Arial,sans-serif" font-size="26" font-weight="700">78%</text>
+    <text x="144" y="238" fill="#19345C" font-family="Arial,sans-serif" font-size="26" font-weight="700">78%</text>
     <rect x="139" y="253" width="427" height="7" rx="3.5" fill="#DFE7F5"/>
-    <rect x="139" y="253" width="333" height="7" rx="3.5" fill="#3154C8"/>
+    <rect x="139" y="253" width="333" height="7" rx="3.5" fill="#19345C"/>
     <text x="623" y="313" fill="#17233A" font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="end">أولويات الفريق</text>
-    <rect x="106" y="327" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E4EAF3"/>
+    <rect x="106" y="327" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E7E0D4"/>
     <circle cx="585" cy="351" r="11" fill="#E2F3EA"/>
     <path d="M580 351L584 355L591 347" stroke="#277A52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="563" y="355" fill="#25324A" font-family="Arial,sans-serif" font-size="11" text-anchor="end">اعتماد خطة الربع القادم</text>
     <rect x="126" y="342" width="48" height="18" rx="9" fill="#EDF1F8"/>
     <text x="150" y="354" fill="#64738A" font-family="Arial,sans-serif" font-size="8" text-anchor="middle">مكتملة</text>
-    <rect x="106" y="385" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E4EAF3"/>
-    <circle cx="585" cy="409" r="11" fill="#E7ECFF"/>
-    <path d="M585 403V409L589 412" stroke="#3154C8" stroke-width="1.7" stroke-linecap="round"/>
+    <rect x="106" y="385" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E7E0D4"/>
+    <circle cx="585" cy="409" r="11" fill="#F2E8D4"/>
+    <path d="M585 403V409L589 412" stroke="#19345C" stroke-width="1.7" stroke-linecap="round"/>
     <text x="563" y="413" fill="#25324A" font-family="Arial,sans-serif" font-size="11" text-anchor="end">مراجعة طلب إجازة الفريق</text>
-    <rect x="126" y="400" width="48" height="18" rx="9" fill="#EAF0FF"/>
-    <text x="150" y="412" fill="#3154C8" font-family="Arial,sans-serif" font-size="8" text-anchor="middle">قيد العمل</text>
-    <rect x="106" y="443" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E4EAF3"/>
+    <rect x="126" y="400" width="48" height="18" rx="9" fill="#F8F5EF"/>
+    <text x="150" y="412" fill="#19345C" font-family="Arial,sans-serif" font-size="8" text-anchor="middle">قيد العمل</text>
+    <rect x="106" y="443" width="514" height="48" rx="12" fill="#FFFFFF" stroke="#E7E0D4"/>
     <circle cx="585" cy="467" r="11" fill="#FFF0DD"/>
     <path d="M585 461V467L589 470" stroke="#B66A22" stroke-width="1.7" stroke-linecap="round"/>
     <text x="563" y="471" fill="#25324A" font-family="Arial,sans-serif" font-size="11" text-anchor="end">تجهيز عرض العملاء الجدد</text>
@@ -70,17 +70,17 @@
     <text x="150" y="470" fill="#A96122" font-family="Arial,sans-serif" font-size="8" text-anchor="middle">مهمة جديدة</text>
   </g>
   <g>
-    <rect x="30" y="145" width="176" height="68" rx="16" fill="#FFFFFF" stroke="#E3E9F3"/>
-    <circle cx="174" cy="179" r="17" fill="#E8EEFF"/>
-    <path d="M168 179L172 183L180 174" stroke="#3154C8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="30" y="145" width="176" height="68" rx="16" fill="#FFFFFF" stroke="#E7E0D4"/>
+    <circle cx="174" cy="179" r="17" fill="#F2E8D4"/>
+    <path d="M168 179L172 183L180 174" stroke="#19345C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="148" y="176" fill="#17233A" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="end">طلب جديد وصل</text>
     <text x="148" y="191" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="9" text-anchor="end">بانتظار مراجعتك</text>
   </g>
   <g>
-    <rect x="548" y="462" width="184" height="72" rx="18" fill="#FFFFFF" stroke="#E3E9F3"/>
+    <rect x="548" y="462" width="184" height="72" rx="18" fill="#FFFFFF" stroke="#E7E0D4"/>
     <circle cx="702" cy="498" r="15" fill="#F5D7C7"/>
     <circle cx="666" cy="498" r="15" fill="#CFE9DE"/>
-    <circle cx="630" cy="498" r="15" fill="#D9DFFF"/>
+    <circle cx="630" cy="498" r="15" fill="#E7D2A3"/>
     <circle cx="702" cy="494" r="4" fill="#9D654E"/>
     <path d="M694 505C696 500 708 500 710 505" fill="#9D654E"/>
     <circle cx="666" cy="494" r="4" fill="#4D806B"/>
