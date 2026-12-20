@@ -1,5 +1,5 @@
-{% load static diwan i18n %}{% get_current_language as CURRENT_LANGUAGE %}<!DOCTYPE html>
-<html lang="{{ CURRENT_LANGUAGE }}" dir="{% if CURRENT_LANGUAGE == 'ar' %}rtl{% else %}ltr{% endif %}">
+{% load static diwan i18n %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,11 +42,6 @@
     {% endif %}
 
     <div class="topbar-actions">
-      <form class="lang-switch" action="{% url 'set_language' %}" method="post" aria-label="{% trans 'لغة الموقع' %}">
-        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" name="language" value="ar" lang="ar"{% if CURRENT_LANGUAGE == 'ar' %} aria-pressed="true"{% endif %}>عربي</button>
-        <button type="submit" name="language" value="en" lang="en"{% if CURRENT_LANGUAGE == 'en' %} aria-pressed="true"{% endif %}>EN</button>
-      </form>
       <button type="button" class="btn secondary icon" data-theme-toggle aria-pressed="false" aria-label="{% trans 'التبديل للوضع الداكن' %}">
         <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>

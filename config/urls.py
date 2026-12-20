@@ -2,14 +2,12 @@
 
 from django.contrib import admin
 from django.urls import include, path
-from django.conf.urls.i18n import i18n_patterns
 
 admin.site.site_header = "devHive — لوحة الإدارة"
 admin.site.site_title = "devHive"
 admin.site.index_title = "إدارة بيانات المنصة"
 
 urlpatterns = [
-    path("i18n/", include("django.conf.urls.i18n")),
     path("admin/", admin.site.urls),
     # Partner's apps go here, above accounts
     path("app/", include("workflow.urls")),
