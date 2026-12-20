@@ -1,10 +1,10 @@
 السلام عليكم،
 
-{% if inviter_name %}دعاك {{ inviter_name }}{% else %}تمت دعوتك{% endif %} للانضمام إلى {{ company.name }} في ديوان بدور: {{ role }}.
+{% if inviter_name %}دعاك {{ inviter_name }}{% else %}تمت دعوتك{% endif %} للانضمام إلى {{ company.name }} في devHive بدور: {{ role }}.
 
 افتح هذا الرابط وأنشئ حسابك:
 {{ link }}
 
 الرابط يستخدم مرة وحدة.
 
-ديوان
+devHive

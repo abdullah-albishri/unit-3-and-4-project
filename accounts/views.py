@@ -117,7 +117,7 @@ def register(request):
 
         login(request, user)
         messages.success(
-            request, f"أهلاً بك في ديوان! تم تسجيل {company.name}. ابدأ بدعوة فريقك."
+            request, f"أهلاً بك في devHive! تم تسجيل {company.name}. ابدأ بدعوة فريقك."
         )
         return redirect("accounts:team")
 
@@ -164,7 +164,9 @@ def join(request, token):
             # Lock the invitation row: if the link is submitted twice at the
             # same moment, the second request waits here and then sees accepted=True.
             invitation = Invitation.objects.select_for_update().get(pk=invitation.pk)
-            if invitation.accepted or User.objects.filter(username=invitation.email).exists():
+            if invitation.accepted or User.objects.filter(
+                username__iexact=invitation.email
+            ).exists() or User.objects.filter(email__iexact=invitation.email).exists():
                 messages.error(request, "هذي الدعوة مستخدمة مسبقاً. سجّل دخول بحسابك.")
                 return redirect("accounts:login")
 

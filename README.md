@@ -1,6 +1,6 @@
-# Diwan — Internal Communication Platform for Companies
+# devHive — Internal Communication Platform for Companies
 
-> Diwan helps employees at small companies send their requests to HR, IT and their manager, then follow them and discuss them in one place, instead of in emails that get lost with no idea where things stand.
+> devHive helps employees at small companies send their requests to HR, IT and their manager, then follow them and discuss them in one place, instead of in emails that get lost with no idea where things stand.
 
 Final project for the Python Web Development bootcamp (Django SaaS).
 

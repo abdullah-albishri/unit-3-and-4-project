@@ -18,7 +18,7 @@
         {% include "partials/field.html" with field=form.due_date %}
         {% if form.status %}{% include "partials/field.html" with field=form.status %}{% endif %}
       </div>
-      <p class="muted small">المكلّف يوصله تنبيه في ديوان وعلى إيميله.</p>
+      <p class="muted small">المكلّف يوصله تنبيه في devHive وعلى إيميله.</p>
       <div class="inline">
         <button type="submit" class="btn">حفظ</button>
         {% if not task %}<button type="submit" name="another" value="1" class="btn secondary">حفظ وإضافة مهمة ثانية</button>{% endif %}

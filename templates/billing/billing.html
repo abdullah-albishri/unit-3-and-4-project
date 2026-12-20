@@ -9,7 +9,7 @@
       <p class="muted">
         {% if company.has_active_subscription %}
           باقتكم الحالية: <strong>{{ company.plan.name }}</strong> حتى {{ company.subscription_ends|date:"Y-m-d" }}
-          ({{ company.employee_limit }} موظف).
+          ({% if company.employee_limit is None %}عدد غير محدود{% else %}{{ company.employee_limit }}{% endif %} موظف).
         {% else %}
           أنتم على الباقة المجانية (حتى 5 موظفين).
         {% endif %}
@@ -26,7 +26,7 @@
           <span class="badge info">باقتكم الحالية</span>
           <h2>{{ plan.name }}</h2>
           <p class="big-number">{{ plan.price|floatformat:0 }} <span class="small">ريال / شهر</span></p>
-          <p>حتى {{ plan.max_employees }} موظف</p>
+          <p>{% if plan.max_employees %}حتى {{ plan.max_employees }} موظف{% else %}100 موظف وأكثر · عدد غير محدود{% endif %}</p>
           {% if is_manager %}
             <a class="btn secondary" href="{% url 'accounts:checkout' plan.pk %}">تجديد شهر</a>
           {% endif %}
@@ -35,7 +35,7 @@
         <section class="card plan">
           <h2>{{ plan.name }}</h2>
           <p class="big-number">{{ plan.price|floatformat:0 }} <span class="small muted">ريال / شهر</span></p>
-          <p class="muted">حتى {{ plan.max_employees }} موظف</p>
+          <p class="muted">{% if plan.max_employees %}حتى {{ plan.max_employees }} موظف{% else %}100 موظف وأكثر · عدد غير محدود{% endif %}</p>
           {% if is_manager %}
             <a class="btn" href="{% url 'accounts:checkout' plan.pk %}">اشترك</a>
           {% endif %}

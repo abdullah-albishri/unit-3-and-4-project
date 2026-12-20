@@ -1,4 +1,4 @@
-// Diwan: small site-wide behaviours (no libraries).
+// devHive: small site-wide behaviours (no libraries).
 // The saved theme is already applied by the inline script in <head>;
 // this file only handles the toggle button and copy buttons.
 
@@ -31,7 +31,7 @@
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       try {
-        localStorage.setItem("diwan-theme", next);
+        localStorage.setItem("devhive-theme", next);
       } catch (e) {
         // Storage blocked (private mode): the theme still changes for this page
       }

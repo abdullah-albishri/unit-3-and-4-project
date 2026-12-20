@@ -8,7 +8,7 @@
     <div>
       <h1>فريق {{ company.name }}</h1>
       <p class="muted">
-        {{ seats_used }} من {{ seat_limit }} مقاعد مستخدمة
+        {{ seats_used }} من {% if seat_limit is None %}عدد غير محدود{% else %}{{ seat_limit }}{% endif %} مقاعد مستخدمة
         {% if not company.has_active_subscription %} · الباقة المجانية{% endif %}
       </p>
     </div>
@@ -48,23 +48,26 @@
         <ul class="list">
           {% for inv in invitations %}
             {% url 'accounts:join' inv.token as join_path %}
-            <li class="stack">
-              <div class="req-top">
-                <div class="inline">
-                  <strong dir="ltr">{{ inv.email }}</strong>
-                  <span class="badge info">{{ inv.get_role_display }}</span>
-                  <span class="muted small">{{ inv.department.name|default:"بدون قسم" }}</span>
+            <li class="invitation-item">
+              <div class="invitation-main">
+                <span class="avatar sm" aria-hidden="true">{{ inv.email|first|upper }}</span>
+                <div class="invitation-info">
+                  <strong class="invitation-email" dir="ltr">{{ inv.email }}</strong>
+                  <div class="invitation-meta">
+                    <span class="badge info">{{ inv.get_role_display }}</span>
+                    <span class="muted small">{{ inv.department.name|default:"بدون قسم" }}</span>
+                  </div>
                 </div>
-                <div class="inline">
-                  <button type="button" class="btn soft sm" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ join_path }}">نسخ الرابط</button>
-                  <form method="post" action="{% url 'accounts:resend_invitation' inv.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn ghost sm">إعادة الإرسال</button>
-                  </form>
-                  <a class="btn ghost sm" href="{% url 'accounts:cancel_invitation' inv.pk %}">إلغاء</a>
-                </div>
+                <span class="badge warning">بانتظار القبول</span>
               </div>
-              <pre class="code-box">{{ request.scheme }}://{{ request.get_host }}{{ join_path }}</pre>
+              <div class="invitation-actions">
+                <button type="button" class="btn soft sm" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ join_path }}">نسخ رابط الدعوة</button>
+                <form method="post" action="{% url 'accounts:resend_invitation' inv.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn secondary sm">إعادة الإرسال</button>
+                </form>
+                <a class="btn ghost sm" href="{% url 'accounts:cancel_invitation' inv.pk %}">إلغاء الدعوة</a>
+              </div>
             </li>
           {% endfor %}
         </ul>
