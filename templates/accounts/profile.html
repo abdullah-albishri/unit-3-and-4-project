@@ -5,118 +5,170 @@
 {% block content %}
   <nav class="inline small"><a href="{% url 'accounts:team' %}">الفريق</a><span class="muted">/ {{ person.display_name }}</span></nav>
 
-  {# ---------- Header card ---------- #}
-  <section class="card profile-head">
-    <span class="avatar xl">{{ person.initial }}</span>
-    <div class="stack tight grow-1">
-      <h1>{{ person.display_name }}</h1>
-      <p class="profile-position">{{ person.job_title|default:person.get_role_display }}</p>
-      <div class="inline">
-        <span class="badge info">{{ person.get_role_display }}</span>
-        {% if person.department %}
-          <a class="badge muted" href="{% url 'accounts:department_detail' person.department.pk %}">قسم {{ person.department.name }}</a>
-        {% else %}
-          <span class="badge muted">بدون قسم</span>
+  <section class="card profile-card">
+    {# ---------- Photo, name and links ---------- #}
+    <header class="profile-head">
+      <div class="profile-photo">
+        {% include "partials/avatar.html" with person=person size="profile" %}
+        {% if is_me %}
+          <form method="post" action="{% url 'accounts:photo_upload' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label class="photo-button" title="تغيير الصورة">
+              <span class="sr-only">تغيير الصورة الشخصية</span>
+              <input class="sr-only" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-auto-submit>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+            </label>
+            <noscript><button type="submit" class="btn sm">رفع الصورة</button></noscript>
+          </form>
         {% endif %}
       </div>
-    </div>
-    <div class="inline">
-      {% if is_me %}
-        <a class="btn" href="{% url 'accounts:my_profile' %}">تعديل ملفي</a>
-      {% else %}
-        <form method="post" action="{% url 'chat:direct' %}">
-          {% csrf_token %}
-          <input type="hidden" name="user_id" value="{{ person.user_id }}">
-          <button type="submit" class="btn">مراسلة</button>
-        </form>
-      {% endif %}
-      {% if can_manage and not is_me %}
-        <a class="btn secondary" href="{% url 'accounts:edit_employee' person.pk %}">تعديل الدور والقسم</a>
-      {% endif %}
-    </div>
-  </section>
 
-  <div class="row">
-    <div class="grow stack">
-      {# ---------- Contact details ---------- #}
-      <section class="card">
-        <h2>بيانات التواصل</h2>
-        <dl class="facts wide">
-          <dt>الإيميل</dt>
-          <dd><a dir="ltr" href="mailto:{{ person.user.email }}">{{ person.user.email }}</a></dd>
+      <div class="profile-id">
+        <h1>{{ person.display_name }}</h1>
+        <p class="muted">{{ person.job_title|default:person.get_role_display }}{% if person.department %} · <a class="muted" href="{% url 'accounts:department_detail' person.department.pk %}">قسم {{ person.department.name }}</a>{% endif %}</p>
+        <p><a class="muted" dir="ltr" href="mailto:{{ person.user.email }}">{{ person.user.email }}</a></p>
+      </div>
 
-          <dt>رقم الجوال</dt>
-          <dd>
-            {% if person.phone %}
-              <span class="inline tight">
-                <a dir="ltr" href="tel:{{ person.phone|cut:' ' }}">{{ person.phone }}</a>
-                <a class="btn ghost sm" href="https://wa.me/{{ person.whatsapp_number }}" target="_blank" rel="noopener">واتساب</a>
-                <button type="button" class="btn ghost sm" data-copy="{{ person.phone }}">نسخ</button>
-              </span>
-            {% else %}
-              <span class="muted">ما أضاف رقم{% if is_me %} — <a href="{% url 'accounts:my_profile' %}">أضف رقمك</a>{% endif %}</span>
+      <div class="profile-side">
+        {# Everyone sees the filled links; the owner also sees the empty ones, as "add" buttons #}
+        <div class="social">
+          {% for icon, label, url in person.social_links %}
+            {% if url %}
+              <a href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ label }}" title="{{ label }}">{% include "partials/social_icon.html" %}</a>
+            {% elif is_me %}
+              <a class="is-empty" href="{% url 'accounts:my_profile' %}#id_{{ icon }}" aria-label="أضف رابط {{ label }}" title="أضف رابط {{ label }}">{% include "partials/social_icon.html" %}</a>
             {% endif %}
-          </dd>
-
-          <dt>المسمى الوظيفي</dt><dd>{{ person.job_title|default:"—" }}</dd>
-          <dt>الدور في devHive</dt><dd>{{ person.get_role_display }}</dd>
-          <dt>القسم</dt><dd>{{ person.department.name|default:"بدون قسم" }}</dd>
-          {% if person.department.manager %}
-            <dt>المدير المباشر</dt>
-            <dd>{{ person.department.manager.get_full_name|default:person.department.manager.email }}</dd>
+          {% endfor %}
+        </div>
+        <div class="inline">
+          {% if is_me %}
+            <a class="btn" href="{% url 'accounts:my_profile' %}">تعديل ملفي</a>
+          {% else %}
+            <form method="post" action="{% url 'chat:direct' %}">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ person.user_id }}">
+              <button type="submit" class="btn">مراسلة</button>
+            </form>
+            {% if can_manage %}
+              <a class="btn secondary" href="{% url 'accounts:edit_employee' person.pk %}">تعديل الدور والقسم</a>
+            {% endif %}
           {% endif %}
-          <dt>انضم في</dt><dd>{{ person.user.date_joined|date:"d/m/Y" }}</dd>
-          {% if show_private %}
-            <dt>رصيد الإجازات</dt><dd>{{ person.leave_balance }} يوم <span class="muted small">(يظهر لك وللإدارة فقط)</span></dd>
-          {% endif %}
-        </dl>
-      </section>
+        </div>
+      </div>
+    </header>
 
-      {% if person.bio %}
-        <section class="card">
-          <h2>نبذة</h2>
-          <p class="pre-line">{{ person.bio }}</p>
-        </section>
-      {% endif %}
-
-      {# ---------- Current projects ---------- #}
-      <section class="card">
-        <div class="card-head"><h2>المشاريع الحالية</h2></div>
-        {% if projects %}
-          <ul class="list">
-            {% for p in projects %}
-              <li class="req-top"><a href="{{ p.get_absolute_url }}"><strong>{{ p.name }}</strong></a><span class="badge muted">{{ p.get_status_display }}</span></li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <div class="empty small">مو مشارك في أي مشروع حالياً.</div>
-        {% endif %}
-      </section>
+    {# ---------- Tabs (see the end of app.js) ---------- #}
+    <div class="tabs" data-tabs aria-label="أقسام الملف">
+      <a id="tab-personal" href="#personal" data-default>شخصي</a>
+      <a id="tab-work" href="#work">العمل</a>
+      <a id="tab-tasks" href="#tasks">المهام{% if open_tasks %} <span class="count">{{ open_tasks }}</span>{% endif %}</a>
     </div>
 
-    <aside class="side stack">
-      <section class="card tight">
-        <h2>الشغل</h2>
-        <div class="mini-stats">
-          <div><span class="big-number">{{ open_tasks }}</span><span class="muted small">مهام مفتوحة</span></div>
-          <div><span class="big-number">{{ done_tasks }}</span><span class="muted small">مكتملة</span></div>
-          <div><span class="big-number{% if overdue_tasks %} text-danger{% endif %}">{{ overdue_tasks }}</span><span class="muted small">متأخرة</span></div>
-        </div>
-      </section>
+    <div class="tab-panel" id="panel-personal">
+      <div class="panel-grid">
+        <section class="panel-box">
+          <header><h2>بيانات التواصل</h2></header>
+          <dl class="facts">
+            <dt>الاسم</dt><dd>{{ person.display_name }}</dd>
+            <dt>الإيميل</dt>
+            <dd><a dir="ltr" href="mailto:{{ person.user.email }}">{{ person.user.email }}</a></dd>
+            <dt>رقم الجوال</dt>
+            <dd>
+              {% if person.phone %}
+                <span class="inline tight">
+                  <a dir="ltr" href="tel:{{ person.phone|cut:' ' }}">{{ person.phone }}</a>
+                  <a class="btn ghost sm" href="https://wa.me/{{ person.whatsapp_number }}" target="_blank" rel="noopener">واتساب</a>
+                  <button type="button" class="btn ghost sm" data-copy="{{ person.phone }}">نسخ</button>
+                </span>
+              {% elif is_me %}
+                <a href="{% url 'accounts:my_profile' %}#id_phone">أضف رقمك</a>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </dd>
+          </dl>
+        </section>
+
+        <section class="panel-box">
+          <header><h2>نبذة</h2></header>
+          {% if person.bio %}
+            <p class="pre-line">{{ person.bio }}</p>
+          {% elif is_me %}
+            <p class="muted">عرّف زملاءك عليك: وش تشتغل عليه وخبراتك.</p>
+            <div><a class="btn soft sm" href="{% url 'accounts:my_profile' %}#id_bio">أضف نبذة</a></div>
+          {% else %}
+            <p class="muted">ما فيه نبذة للحين.</p>
+          {% endif %}
+        </section>
+      </div>
 
       {% if colleagues %}
-        <section class="card tight">
-          <h2>زملاء القسم</h2>
-          <div class="people column">
+        <section class="panel-box">
+          <header><h2>زملاء القسم</h2></header>
+          <div class="people">
             {% for c in colleagues %}
               <a class="person" href="{% url 'accounts:profile' c.pk %}">
-                <span class="avatar sm">{{ c.initial }}</span>
+                {% include "partials/avatar.html" with person=c size="sm" %}
                 <span><strong>{{ c.display_name }}</strong><span class="muted small block">{{ c.job_title|default:c.get_role_display }}</span></span>
               </a>
             {% endfor %}
           </div>
         </section>
       {% endif %}
-    </aside>
-  </div>
+    </div>
+
+    <div class="tab-panel" id="panel-work">
+      <div class="panel-grid">
+        <section class="panel-box">
+          <header><h2>بيانات العمل</h2></header>
+          <dl class="facts">
+            <dt>المسمى الوظيفي</dt><dd>{{ person.job_title|default:"—" }}</dd>
+            <dt>الدور في devHive</dt><dd>{{ person.get_role_display }}</dd>
+            <dt>القسم</dt><dd>{{ person.department.name|default:"بدون قسم" }}</dd>
+            {% if person.department.manager %}
+              <dt>المدير المباشر</dt>
+              <dd>{{ person.department.manager.get_full_name|default:person.department.manager.email }}</dd>
+            {% endif %}
+            <dt>انضم في</dt><dd>{{ person.user.date_joined|date:"d/m/Y" }}</dd>
+            {% if show_private %}
+              <dt>رصيد الإجازات</dt><dd>{{ person.leave_balance }} يوم <span class="muted small">(يظهر لصاحب الملف وللإدارة فقط)</span></dd>
+            {% endif %}
+          </dl>
+        </section>
+
+        <section class="panel-box">
+          <header><h2>المشاريع الحالية</h2></header>
+          {% if projects %}
+            <ul class="list">
+              {% for p in projects %}
+                <li class="req-top"><a href="{{ p.get_absolute_url }}"><strong>{{ p.name }}</strong></a><span class="badge muted">{{ p.get_status_display }}</span></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted small">ما فيه مشاريع حالياً.</p>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-tasks">
+      <section class="panel-box">
+        <div class="mini-stats">
+          <div><span class="big-number">{{ open_tasks }}</span><span class="muted small">مهام مفتوحة</span></div>
+          <div><span class="big-number">{{ done_tasks }}</span><span class="muted small">مكتملة</span></div>
+          <div><span class="big-number{% if overdue_tasks %} text-danger{% endif %}">{{ overdue_tasks }}</span><span class="muted small">متأخرة</span></div>
+        </div>
+      </section>
+      {% for label, items in task_groups %}
+        <section class="panel-box">
+          <header><h2>{{ label }}</h2></header>
+          <div class="task-list">
+            {% for task in items %}{% include "projects/_task_card.html" with show_project=True can_manage=can_manage_projects next_hash="#tasks" %}{% endfor %}
+          </div>
+        </section>
+      {% empty %}
+        <div class="empty">{% if is_me %}ما عندك مهام حالياً.{% elif open_tasks or done_tasks %}مهام {{ person.display_name }} في مشاريع ما تشارك فيها.{% else %}ما فيه مهام حالياً.{% endif %}</div>
+      {% endfor %}
+    </div>
+  </section>
 {% endblock %}

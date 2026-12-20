@@ -10,13 +10,14 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.attachments import AttachmentsForm, first_error, save_attachments, serve_attachment
 from accounts.decorators import employee_required, permission_required_or_message
 from accounts.utils import company_of
 from notifications.models import Notification
 from notifications.services import notify
 
 from .forms import ProjectForm, TaskCommentForm, TaskForm, TaskStatusForm
-from .models import MANAGE_PERM, Project, Task, TaskComment
+from .models import MANAGE_PERM, Project, Task, TaskComment, TaskFile
 
 
 def name_of(user):
@@ -211,13 +212,15 @@ def task_create(request, project_pk):
     initial = {}
     if request.GET.get("assignee", "").isdigit():
         initial["assignee"] = request.GET["assignee"]
-    form = TaskForm(request.POST or None, project=project, initial=initial)
+    form = TaskForm(request.POST or None, request.FILES or None, project=project, initial=initial)
     if request.method == "POST" and form.is_valid():
         task = form.save(commit=False)
         task.project = project
         task.created_by = request.user
         task.full_clean()
-        task.save()
+        with transaction.atomic():
+            task.save()
+            save_attachments(TaskFile, form.cleaned_data["files"], task=task, uploaded_by=request.user)
         announce_assignment(request, task)
         messages.success(request, f"أضفنا المهمة{' وأرسلنا تنبيه لـ ' + name_of(task.assignee) if task.assignee else ''}.")
         if "another" in request.POST:
@@ -232,9 +235,11 @@ def task_edit(request, pk):
     if not task.can_manage(request.user):
         raise Http404
     old_assignee = task.assignee_id
-    form = TaskForm(request.POST or None, instance=task, project=task.project)
+    form = TaskForm(request.POST or None, request.FILES or None, instance=task, project=task.project)
     if request.method == "POST" and form.is_valid():
-        task = form.save()
+        with transaction.atomic():
+            task = form.save()
+            save_attachments(TaskFile, form.cleaned_data["files"], task=task, uploaded_by=request.user)
         if task.assignee_id and task.assignee_id != old_assignee:
             announce_assignment(request, task)
         messages.success(request, "حفظنا المهمة.")
@@ -265,8 +270,11 @@ def task_detail(request, pk):
     choices = task.allowed_statuses(request.user)
     return render(request, "projects/task_detail.html", {
         "task": task,
-        "comments": task.comments.select_related("author"),
+        "task_files": task.files.filter(comment=None),
+        "comments": task.comments.select_related("author").prefetch_related("files"),
         "comment_form": TaskCommentForm(),
+        # Its own id: the comment form on the same page also has a files field
+        "note_files": AttachmentsForm(auto_id="note_%s"),
         "status_form": TaskStatusForm(choices=choices, initial={"status": task.status}) if choices else None,
         "can_manage": task.can_manage(request.user),
     })
@@ -293,8 +301,14 @@ def task_status(request, pk):
     if new == Task.Status.IN_PROGRESS and old in (Task.Status.REVIEW, Task.Status.DONE) and not note and not wants_json:
         messages.error(request, "اكتب سبب الإرجاع عشان يعرف الموظف وش المطلوب.")
         return redirect(task)
-    if note:
-        TaskComment.objects.create(task=task, author=request.user, text=note)
+    attachments = AttachmentsForm(request.POST, request.FILES)
+    if not attachments.is_valid():
+        if wants_json:
+            return JsonResponse({"ok": False, "error": first_error(attachments)}, status=400)
+        messages.error(request, first_error(attachments))
+        return redirect(task)
+    if note or attachments.cleaned_data["files"]:
+        add_comment(request, task, note, attachments.cleaned_data["files"])
     if new != old:
         task.status = new
         task.save()
@@ -308,6 +322,13 @@ def task_status(request, pk):
     if next_url.startswith("/") and not next_url.startswith("//"):
         return redirect(next_url)
     return redirect(task)
+
+
+def add_comment(request, task, text, files):
+    with transaction.atomic():
+        comment = TaskComment.objects.create(task=task, author=request.user, text=text)
+        save_attachments(TaskFile, files, task=task, comment=comment, uploaded_by=request.user)
+    return comment
 
 
 # (is the assignee, new status) -> message shown after the change
@@ -351,19 +372,47 @@ def notify_status_change(request, task, old_status, note=""):
 @require_POST
 def task_comment(request, pk):
     task = get_task(request, pk)
-    form = TaskCommentForm(request.POST)
+    form = TaskCommentForm(request.POST, request.FILES)
     if form.is_valid():
-        TaskComment.objects.create(task=task, author=request.user, text=form.cleaned_data["text"])
+        add_comment(request, task, form.cleaned_data["text"], form.cleaned_data["files"])
         notify(
             [task.assignee, task.created_by, task.project.owner], company=task.project.company,
             actor=request.user, kind=Notification.Kind.TASK,
             title=f"{name_of(request.user)} علّق على «{task.title}»",
-            body=form.cleaned_data["text"][:300], url=task.get_absolute_url() + "#comments", email=False,
+            body=form.cleaned_data["text"][:300] or "📎 أرفق ملفات", url=task.get_absolute_url() + "#comments", email=False,
         )
         messages.success(request, "أضفنا تعليقك.")
     else:
-        messages.error(request, "التعليق فاضي.")
+        messages.error(request, first_error(form))
     return redirect(reverse("projects:task_detail", args=[task.pk]) + "#comments")
+
+
+@employee_required
+def task_file(request, pk, file_pk):
+    """Whoever can see the task can open its files."""
+    return serve_attachment(get_object_or_404(TaskFile, pk=file_pk, task=get_task(request, pk)))
+
+
+@employee_required
+def task_file_delete(request, pk, file_pk):
+    """The person who uploaded the file, or whoever manages the task."""
+    task = get_task(request, pk)
+    attachment = get_object_or_404(TaskFile, pk=file_pk, task=task)
+    if attachment.uploaded_by_id != request.user.pk and not task.can_manage(request.user):
+        raise Http404
+    if request.method == "POST":
+        comment = attachment.comment
+        attachment.delete()
+        # A comment that was only this file has nothing left to show
+        if comment and not comment.text and not comment.files.exists():
+            comment.delete()
+        messages.success(request, "حذفنا المرفق.")
+        return redirect(task)
+    return render(request, "confirm_delete.html", {
+        "title": "حذف المرفق",
+        "message": f"متأكد تبي تحذف «{attachment.name}»؟",
+        "cancel_url": task.get_absolute_url(),
+    })
 
 
 @employee_required

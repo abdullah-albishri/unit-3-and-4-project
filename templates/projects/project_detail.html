@@ -107,7 +107,7 @@
       <div class="people">
         {% for m in members %}
           <a class="person" href="{% url 'accounts:profile' m.employee.pk %}">
-            <span class="avatar sm">{{ m.employee.initial }}</span>
+            {% include "partials/avatar.html" with person=m.employee size="sm" %}
             <span><strong>{{ m.get_full_name|default:m.email }}</strong><span class="muted small block">{{ m.employee.job_title|default:m.employee.get_role_display }}</span></span>
           </a>
         {% endfor %}

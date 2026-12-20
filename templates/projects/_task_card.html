@@ -15,7 +15,7 @@
   </span>
 
   {% if task.assignee %}
-    <span class="inline tight muted small"><span class="avatar xs">{{ task.assignee.employee.initial }}</span>{% trans "المكلّف:" %} {% if task.assignee_id == request.user.id %}{% trans "أنت" %}{% else %}{{ task.assignee.get_full_name|default:task.assignee.email }}{% endif %}</span>
+    <span class="inline tight muted small">{% include "partials/avatar.html" with person=task.assignee.employee size="xs" %}{% trans "المكلّف:" %} {% if task.assignee_id == request.user.id %}{% trans "أنت" %}{% else %}{{ task.assignee.get_full_name|default:task.assignee.email }}{% endif %}</span>
   {% else %}
     <span class="muted small">{% trans "بدون مكلّف" %}{% if can_manage %} — <a class="task-action-link" href="{% url 'projects:task_edit' task.pk %}">{% trans "كلّف أحد" %}</a>{% endif %}</span>
   {% endif %}
@@ -24,7 +24,7 @@
   {% if task.assignee_id == request.user.id and task.status == "todo" or task.assignee_id == request.user.id and task.status == "in_progress" or can_manage and task.status == "review" %}
     <form method="post" action="{% url 'projects:task_status' task.pk %}" class="task-actions">
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}{{ next_hash }}">
       {% if task.assignee_id == request.user.id and task.status == "todo" %}
         <button type="submit" name="status" value="in_progress" class="btn soft sm">{% trans "ابدأ العمل" %}</button>
       {% elif task.assignee_id == request.user.id and task.status == "in_progress" %}

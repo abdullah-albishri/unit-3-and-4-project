@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -25,6 +26,7 @@ from .forms import (
     InviteForm,
     JoinForm,
     LoginForm,
+    PhotoForm,
     ProfileForm,
 )
 from .models import (
@@ -37,6 +39,7 @@ from .models import (
     Plan,
     ensure_default_plans,
 )
+from .uploads import CONTENT_TYPES
 from .utils import company_of, employee_of
 
 # Permissions used on the team pages
@@ -440,7 +443,22 @@ def profile(request, pk):
     is_me = person.user_id == request.user.pk
     can_manage = request.user.has_perm(MANAGE_PERM)
     tasks = Task.objects.filter(assignee=person.user, project__company=company)
+    # Task details follow the project rules: colleagues see only the projects they share
+    can_manage_projects = request.user.has_perm("projects.manage_projects")
+    visible_tasks = tasks.select_related("project", "assignee__employee")
+    if not (is_me or can_manage_projects):
+        visible_tasks = visible_tasks.filter(
+            Q(project__members=request.user) | Q(project__owner=request.user)
+        ).distinct()
+    task_groups = [
+        ("شغّال عليها الآن", visible_tasks.filter(status=Task.Status.IN_PROGRESS)),
+        ("بانتظار المراجعة", visible_tasks.filter(status=Task.Status.REVIEW)),
+        ("للتنفيذ", visible_tasks.filter(status=Task.Status.TODO)),
+        ("آخر ما أنجزه", visible_tasks.filter(status=Task.Status.DONE).order_by("-completed_at")[:4]),
+    ]
     return render(request, "accounts/profile.html", {
+        "task_groups": [(label, items) for label, items in task_groups if items],
+        "can_manage_projects": can_manage_projects,
         "person": person,
         "is_me": is_me,
         "can_manage": can_manage,
@@ -466,6 +484,61 @@ def my_profile(request):
         messages.success(request, "حفظنا بياناتك.")
         return redirect("accounts:profile", pk=employee.pk)
     return render(request, "accounts/profile_form.html", {"form": form, "employee": employee})
+
+
+# =============================================================================
+# Profile photo (a private file, served only from here)
+# =============================================================================
+
+def delete_stored_file(storage, name):
+    """Remove a replaced file, only after the database change is really saved."""
+    if name:
+        transaction.on_commit(lambda: storage.delete(name))
+
+
+@employee_required
+def employee_photo(request, pk):
+    person = get_object_or_404(Employee, pk=pk, company=company_of(request))
+    if not person.photo:
+        raise Http404
+    try:
+        file = person.photo.open("rb")
+    except (OSError, ValueError):
+        raise Http404
+    extension = person.photo.name.rsplit(".", 1)[-1]
+    response = FileResponse(file, content_type=CONTENT_TYPES.get(extension, "application/octet-stream"))
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
+@employee_required
+@require_POST
+def photo_upload(request):
+    employee = employee_of(request)
+    form = PhotoForm(request.POST, request.FILES)
+    if form.is_valid():
+        old = employee.photo.name
+        with transaction.atomic():
+            employee.photo = form.cleaned_data["photo"]
+            employee.save(update_fields=["photo"])
+            delete_stored_file(employee.photo.storage, old)
+        messages.success(request, "حدّثنا صورتك.")
+    else:
+        messages.error(request, form.errors["photo"][0])
+    return redirect("accounts:profile", pk=employee.pk)
+
+
+@employee_required
+@require_POST
+def photo_delete(request):
+    employee = employee_of(request)
+    with transaction.atomic():
+        delete_stored_file(employee.photo.storage, employee.photo.name)
+        employee.photo = ""
+        employee.save(update_fields=["photo"])
+    messages.success(request, "حذفنا صورتك.")
+    return redirect("accounts:my_profile")
 
 
 @employee_required

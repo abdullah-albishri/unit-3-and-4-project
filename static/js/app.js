@@ -188,3 +188,91 @@
     updateCounts();
   }
 })();
+
+// =============================================================================
+// Profile page: tabs, and file inputs that upload as soon as a file is chosen.
+// Without JavaScript every tab's content is simply shown one after another.
+// =============================================================================
+
+(function () {
+  "use strict";
+
+  document.querySelectorAll("[data-tabs]").forEach(function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll("a[href^='#']"));
+    var panelOf = function (tab) { return document.getElementById("panel-" + tab.hash.slice(1)); };
+
+    function select(tab) {
+      tabs.forEach(function (other) {
+        var active = other === tab;
+        other.setAttribute("aria-selected", active ? "true" : "false");
+        other.tabIndex = active ? 0 : -1;
+        panelOf(other).hidden = !active;
+      });
+    }
+
+    function fromHash() {
+      return tabs.filter(function (tab) { return tab.hash === window.location.hash; })[0];
+    }
+
+    list.setAttribute("role", "tablist");
+    tabs.forEach(function (tab, index) {
+      var panel = panelOf(tab);
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", panel.id);
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", tab.id);
+
+      tab.addEventListener("click", function (event) {
+        event.preventDefault();
+        select(tab);
+        // Keep the tab in the address, so refresh and shared links open it
+        history.replaceState(null, "", tab.hash);
+      });
+      tab.addEventListener("keydown", function (event) {
+        // The page is right-to-left: the left arrow goes to the next tab
+        var step = { ArrowLeft: 1, ArrowRight: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        var next = tabs[(index + step + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+    window.addEventListener("hashchange", function () {
+      var tab = fromHash();
+      if (tab) select(tab);
+    });
+    select(fromHash() || list.querySelector("[data-default]") || tabs[0]);
+  });
+
+  document.querySelectorAll("input[type=file][data-auto-submit]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      if (input.files.length) input.form.submit();
+    });
+  });
+})();
+
+// =============================================================================
+// Attachment fields: refuse too many or too big files before the form is sent,
+// so nobody loses the text they wrote. (Chat has its own list in chat.js.)
+// =============================================================================
+
+(function () {
+  "use strict";
+
+  document.querySelectorAll("input[type=file][data-max-size]:not(#chat-files)").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var maxFiles = Number(input.dataset.maxFiles);
+      var maxSize = Number(input.dataset.maxSize);
+      var files = Array.prototype.slice.call(input.files);
+      var big = files.filter(function (file) { return file.size > maxSize; })[0];
+      var error = "";
+      if (files.length > maxFiles) error = "تقدر ترفق " + maxFiles + " ملفات بالكثير.";
+      else if (big) error = "«" + big.name + "» أكبر من " + Math.floor(maxSize / 1048576) + " ميجا.";
+      if (error) {
+        input.value = "";
+        alert(error);
+      }
+    });
+  });
+})();

@@ -1,11 +1,14 @@
 """Forms for logging in, signing up, joining by invitation and managing the team."""
 
+from urllib.parse import urlsplit
+
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 
 from .models import Department, Employee, Invitation
+from .uploads import clean_image
 
 
 class LoginForm(AuthenticationForm):
@@ -226,15 +229,44 @@ class DepartmentForm(forms.ModelForm):
         self.company.employees.filter(pk__in=chosen).update(department=self.instance)
 
 
+class PhotoForm(forms.Form):
+    """A new profile photo."""
+
+    photo = forms.FileField(label="الصورة الشخصية")
+
+    def clean_photo(self):
+        return clean_image(self.cleaned_data["photo"])
+
+
+def social_field(label, domain):
+    return forms.URLField(
+        label=label, required=False, max_length=200, assume_scheme="https",
+        widget=forms.URLInput(attrs={"dir": "ltr", "placeholder": f"https://{domain}/..."}),
+    )
+
+
+# Each link must go to its own site, so an icon never opens something unexpected
+SOCIAL_DOMAINS = {
+    "linkedin": ("linkedin.com",),
+    "twitter": ("x.com", "twitter.com"),
+    "instagram": ("instagram.com",),
+    "facebook": ("facebook.com", "fb.com"),
+}
+
+
 class ProfileForm(forms.ModelForm):
     """What every employee can change about themselves."""
 
     first_name = forms.CharField(label="الاسم الأول", max_length=150)
     last_name = forms.CharField(label="اسم العائلة", max_length=150, required=False)
+    linkedin = social_field("لينكدإن", "linkedin.com")
+    twitter = social_field("إكس (تويتر)", "x.com")
+    instagram = social_field("إنستقرام", "instagram.com")
+    facebook = social_field("فيسبوك", "facebook.com")
 
     class Meta:
         model = Employee
-        fields = ["phone", "bio"]
+        fields = ["phone", "bio", "linkedin", "twitter", "instagram", "facebook"]
         widgets = {
             "phone": forms.TextInput(attrs={"dir": "ltr", "inputmode": "tel", "placeholder": "05xxxxxxxx"}),
             "bio": forms.Textarea(attrs={"rows": 4, "placeholder": "عرّف زملاءك عليك: وش تشتغل عليه، خبراتك، وكيف يتواصلون معك."}),
@@ -246,6 +278,18 @@ class ProfileForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].initial = self.instance.user.first_name
         self.fields["last_name"].initial = self.instance.user.last_name
+
+    def clean(self):
+        cleaned = super().clean()
+        for name, domains in SOCIAL_DOMAINS.items():
+            url = cleaned.get(name)
+            if not url:
+                continue
+            parts = urlsplit(url)
+            host = parts.hostname or ""
+            if parts.scheme not in ("http", "https") or not any(host == d or host.endswith("." + d) for d in domains):
+                self.add_error(name, f"الرابط لازم يكون من {domains[0]}")
+        return cleaned
 
     def save(self, commit=True):
         employee = super().save(commit=False)

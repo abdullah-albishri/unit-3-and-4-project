@@ -7,11 +7,12 @@
     <p class="muted small">مشروع «{{ project.name }}»</p>
     <h1>{% if task %}تعديل المهمة{% else %}مهمة جديدة{% endif %}</h1>
 
-    <form method="post" class="form" novalidate>
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>
       {% csrf_token %}
       {% include "partials/form_errors.html" %}
       {% include "partials/field.html" with field=form.title %}
       {% include "partials/field.html" with field=form.description %}
+      {% include "partials/field.html" with field=form.files %}
       <div class="form-row">
         {% include "partials/field.html" with field=form.assignee %}
         {% include "partials/field.html" with field=form.priority %}

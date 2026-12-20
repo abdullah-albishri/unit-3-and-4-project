@@ -9,8 +9,10 @@ from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
 from django.db.models import Exists, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils import timezone
 
+from accounts.attachments import Attachment
 from accounts.models import Company, Employee
 
 
@@ -67,7 +69,8 @@ def validate_participants(sender, instance, action, reverse, pk_set, **kwargs):
 class Message(models.Model):
     conversation = models.ForeignKey(Conversation, models.CASCADE, related_name="messages", verbose_name="المحادثة")
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, verbose_name="المرسل")
-    text = models.TextField("النص")
+    # Empty only when the message has files (MessageForm checks this)
+    text = models.TextField("النص", blank=True)
     created_at = models.DateTimeField("تاريخ الإرسال", auto_now_add=True)
 
     class Meta:
@@ -76,7 +79,12 @@ class Message(models.Model):
         verbose_name_plural = "الرسائل"
 
     def __str__(self):
-        return self.text[:80]
+        return self.preview[:80]
+
+    @property
+    def preview(self):
+        """One line for the conversation list and the AI helpers."""
+        return self.text or "📎 مرفق"
 
     def clean(self):
         super().clean()
@@ -91,6 +99,18 @@ class Message(models.Model):
             super().save(*args, **kwargs)
             # auto_now only runs on Conversation.save(), not when a message is saved.
             Conversation.objects.filter(pk=self.conversation_id).update(updated_at=timezone.now())
+
+
+class MessageFile(Attachment):
+    message = models.ForeignKey(Message, models.CASCADE, related_name="files", verbose_name="الرسالة")
+
+    class Meta(Attachment.Meta):
+        verbose_name = "مرفق رسالة"
+        verbose_name_plural = "مرفقات الرسائل"
+
+    @property
+    def url(self):
+        return reverse("chat:file", args=[self.message.conversation_id, self.pk])
 
 
 class ReadState(models.Model):

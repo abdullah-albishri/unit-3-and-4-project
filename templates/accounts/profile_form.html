@@ -5,12 +5,19 @@
 {% block content %}
   <div class="narrow card">
     <div class="inline">
-      <span class="avatar">{{ employee.initial }}</span>
+      {% include "partials/avatar.html" with person=employee size="" %}
       <div>
         <h1>ملفي الشخصي</h1>
         <p class="muted small" dir="ltr">{{ employee.user.email }}</p>
       </div>
     </div>
+
+    {% if employee.photo %}
+      <form method="post" action="{% url 'accounts:photo_delete' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn danger sm">حذف الصورة الشخصية</button>
+      </form>
+    {% endif %}
 
     <form method="post" class="form" novalidate>
       {% csrf_token %}
@@ -21,6 +28,16 @@
       </div>
       {% include "partials/field.html" with field=form.phone %}
       {% include "partials/field.html" with field=form.bio %}
+
+      <h2>روابط التواصل</h2>
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.linkedin %}
+        {% include "partials/field.html" with field=form.twitter %}
+      </div>
+      <div class="form-row">
+        {% include "partials/field.html" with field=form.instagram %}
+        {% include "partials/field.html" with field=form.facebook %}
+      </div>
 
       <div class="card tight muted-card">
         <span class="small"><strong>المسمى الوظيفي:</strong> {{ employee.job_title|default:"—" }} ·

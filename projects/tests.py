@@ -1,8 +1,10 @@
+import tempfile
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -148,3 +150,71 @@ class TaskDeliveryTests(TestCase):
         self.client.force_login(self.staff)
         response = self.client.post(self.url, {"status": "review", "next": "//evil.com"})
         self.assertEqual(response["Location"], self.task.get_absolute_url())
+
+
+class TaskFilesTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(media.cleanup)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+
+        company = Company.objects.create(name="A")
+        self.manager = make_user(company, "boss", "manager")
+        self.staff = make_user(company, "ali")
+        self.member = make_user(company, "omar")
+        self.stranger = make_user(company, "sara")
+        self.project = Project.objects.create(company=company, name="Launch", owner=self.manager)
+        self.project.members.add(self.member)
+        self.task = Task.objects.create(project=self.project, title="T", assignee=self.staff, status="in_progress")
+
+    def upload(self, name="a.pdf", content=b"%PDF-1.4"):
+        return SimpleUploadedFile(name, content)
+
+    def test_manager_attaches_files_to_new_and_existing_task(self):
+        self.client.force_login(self.manager)
+        data = {"title": "Brief", "assignee": self.staff.pk, "priority": "normal"}
+        self.client.post(reverse("projects:task_create", args=[self.project.pk]), {**data, "files": [self.upload(), self.upload("b.txt", b"x")]})
+        task = Task.objects.get(title="Brief")
+        self.assertEqual([f.name for f in task.files.all()], ["a.pdf", "b.txt"])
+        self.client.post(reverse("projects:task_edit", args=[task.pk]), {**data, "status": "todo", "files": [self.upload("c.zip", b"PK")]})
+        self.assertEqual(task.files.count(), 3)
+        self.assertContains(self.client.get(task.get_absolute_url()), "c.zip")
+
+    def test_deliver_with_file_and_access(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("projects:task_status", args=[self.task.pk]), {"status": "review", "files": self.upload()})
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, "review")
+        file = self.task.comments.get().files.get()
+        for user, expected in [(self.staff, 200), (self.manager, 200), (self.member, 200), (self.stranger, 404)]:
+            self.client.force_login(user)
+            response = self.client.get(file.url)
+            response.close()
+            self.assertEqual(response.status_code, expected, user)
+
+    def test_bad_file_does_not_deliver(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("projects:task_status", args=[self.task.pk]), {"status": "review", "note": "done", "files": self.upload("x.exe", b"MZ")})
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, "in_progress")
+        self.assertFalse(self.task.comments.exists())
+
+    def test_comment_file_deleted_only_by_uploader_or_manager(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("projects:task_comment", args=[self.task.pk]), {"text": "", "files": self.upload()})
+        file = self.task.files.get()
+        self.assertContains(self.client.get(self.task.get_absolute_url()), file.delete_url)
+        self.client.force_login(self.member)
+        self.assertNotContains(self.client.get(self.task.get_absolute_url()), file.delete_url)
+        self.assertEqual(self.client.post(file.delete_url).status_code, 404)
+        self.client.force_login(self.staff)
+        self.client.post(file.delete_url)
+        self.assertFalse(self.task.files.exists())
+        self.assertFalse(self.task.comments.exists())
+
+    def test_page_opens_without_creator_or_assignee(self):
+        task = Task.objects.create(project=self.project, title="Unassigned")
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.get(task.get_absolute_url()).status_code, 200)

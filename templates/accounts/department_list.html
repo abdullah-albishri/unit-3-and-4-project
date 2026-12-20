@@ -39,7 +39,7 @@
       <div class="people">
         {% for e in unassigned %}
           <a class="person" href="{% url 'accounts:profile' e.pk %}">
-            <span class="avatar sm">{{ e.initial }}</span>
+            {% include "partials/avatar.html" with person=e size="sm" %}
             <span><strong>{{ e.display_name }}</strong><span class="muted small block">{{ e.job_title|default:e.get_role_display }}</span></span>
           </a>
         {% endfor %}

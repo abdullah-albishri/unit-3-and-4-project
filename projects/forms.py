@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
+from accounts.attachments import AttachmentsField
+
 from .models import Project, Task
 
 
@@ -62,6 +64,8 @@ class ProjectForm(forms.ModelForm):
 
 
 class TaskForm(forms.ModelForm):
+    files = AttachmentsField(label="إضافة مرفقات")
+
     class Meta:
         model = Task
         fields = ["title", "description", "assignee", "priority", "due_date", "status"]
@@ -87,10 +91,13 @@ class TaskStatusForm(forms.Form):
 
 
 class TaskCommentForm(forms.Form):
-    text = forms.CharField(label="تعليق", widget=forms.Textarea(attrs={"rows": 3, "placeholder": "اكتب تحديث أو سؤال…"}))
+    text = forms.CharField(label="تعليق", required=False, widget=forms.Textarea(attrs={"rows": 3, "placeholder": "اكتب تحديث أو سؤال…"}))
 
-    def clean_text(self):
-        text = self.cleaned_data["text"].strip()
-        if not text:
+    files = AttachmentsField()
+
+    def clean(self):
+        data = super().clean()
+        data["text"] = data.get("text", "").strip()
+        if not self.errors and not data["text"] and not data.get("files"):
             raise forms.ValidationError("التعليق فاضي.")
-        return text
+        return data

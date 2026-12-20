@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from accounts.attachments import AttachmentsField
 from accounts.models import Employee
 from .models import Conversation
 
@@ -35,10 +36,13 @@ class NewConversationForm(forms.Form):
 
 
 class MessageForm(forms.Form):
-    text = forms.CharField(max_length=4000, widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    text = forms.CharField(max_length=4000, required=False, widget=forms.TextInput(attrs={"autocomplete": "off"}))
 
-    def clean_text(self):
-        text = self.cleaned_data["text"].strip()
-        if not text:
+    files = AttachmentsField(id="chat-files", **{"class": "sr-only"})
+
+    def clean(self):
+        data = super().clean()
+        data["text"] = data.get("text", "").strip()
+        if not self.errors and not data["text"] and not data.get("files"):
             raise forms.ValidationError("الرسالة فاضية.")
-        return text
+        return data
