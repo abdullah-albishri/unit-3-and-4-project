@@ -14,7 +14,7 @@
       </p>
     </div>
     <div class="inline">
-      <a class="btn secondary" href="{% url 'chat:new_group' %}?department={{ department.pk }}">محادثة للقسم</a>
+      <a class="btn secondary" href="{% url 'chat:new' %}?department={{ department.pk }}">محادثة للقسم</a>
       {% if can_manage %}
         <a class="btn" href="{% url 'accounts:department_edit' department.pk %}">تعديل القسم وموظفيه</a>
         <a class="btn ghost sm" href="{% url 'accounts:department_delete' department.pk %}">حذف</a>

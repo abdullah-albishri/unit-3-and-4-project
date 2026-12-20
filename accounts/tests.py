@@ -77,7 +77,7 @@ class DemoDataSmokeTests(TestCase):
             details = [reverse("accounts:profile", args=[user.employee.pk])]
             details += [p.get_absolute_url() for p in user.projects.all()]
             details += [t.get_absolute_url() for t in Task.objects.filter(assignee=user)]
-            details += [reverse("chat:conversation", args=[c.pk]) for c in user.conversations.all()]
+            details += [reverse("chat:detail", args=[c.pk]) for c in user.conversations.all()]
             details += [a.get_absolute_url() for a in Announcement.objects.visible_to(user)]
             details += [reverse("accounts:department_detail", args=[d.pk]) for d in user.employee.company.departments.all()]
             for url in details:

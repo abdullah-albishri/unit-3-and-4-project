@@ -68,7 +68,7 @@
 })();
 
 // =============================================================================
-// Live parts: badges, chat and the task board. Each one runs only on pages
+// Live parts: badges and the task board (chat has its own chat.js). Each one runs only on pages
 // that have its elements, so this file is safe to load everywhere.
 // =============================================================================
 
@@ -122,121 +122,6 @@
     };
     setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Chat: send without reloading, and fetch new messages every 3 seconds
-  // ---------------------------------------------------------------------------
-
-  var box = document.querySelector("[data-chat-messages]");
-  var form = document.querySelector("[data-chat-form]");
-  if (box && form) {
-    var pollUrl = box.getAttribute("data-poll");
-    var lastId = parseInt(box.getAttribute("data-last"), 10) || 0;
-    var isGroup = form.getAttribute("data-group") === "1";
-    var textarea = form.querySelector("textarea");
-    var button = form.querySelector("button[type=submit]");
-    var shown = {};
-
-    var scrollDown = function () { box.scrollTop = box.scrollHeight; };
-    var nearBottom = function () { return box.scrollHeight - box.scrollTop - box.clientHeight < 120; };
-
-    var lastDay = function () {
-      var days = box.querySelectorAll(".chat-day");
-      return days.length ? days[days.length - 1].getAttribute("data-date") : "";
-    };
-
-    // Build the bubble with textContent: message text is never treated as HTML
-    var addMessage = function (m) {
-      if (shown[m.id] || m.id <= 0) return;
-      shown[m.id] = true;
-      lastId = Math.max(lastId, m.id);
-
-      var empty = box.querySelector("[data-chat-empty]");
-      if (empty) empty.remove();
-
-      if (lastDay() !== m.date) {
-        var day = document.createElement("div");
-        day.className = "chat-day";
-        day.setAttribute("data-date", m.date);
-        var label = document.createElement("span");
-        label.textContent = "اليوم";
-        day.appendChild(label);
-        box.appendChild(day);
-      }
-
-      var row = document.createElement("div");
-      row.className = "msg-row" + (m.mine ? " mine" : "");
-      if (!m.mine) {
-        var avatar = document.createElement("span");
-        avatar.className = "avatar xs";
-        avatar.textContent = m.initial;
-        row.appendChild(avatar);
-      }
-      var bubble = document.createElement("div");
-      bubble.className = "msg-bubble";
-      if (isGroup && !m.mine) {
-        var sender = document.createElement("span");
-        sender.className = "msg-sender";
-        sender.textContent = m.sender;
-        bubble.appendChild(sender);
-      }
-      var text = document.createElement("span");
-      text.className = "msg-text";
-      text.textContent = m.text;
-      var time = document.createElement("time");
-      time.className = "msg-time";
-      time.textContent = m.time;
-      bubble.appendChild(text);
-      bubble.appendChild(time);
-      row.appendChild(bubble);
-      box.appendChild(row);
-    };
-
-    var poll = function () {
-      if (document.hidden) return;
-      fetch(pollUrl + "?after=" + lastId, { credentials: "same-origin" })
-        .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
-        .then(function (data) {
-          if (!data.messages.length) return;
-          var stick = nearBottom();
-          data.messages.forEach(addMessage);
-          if (stick) scrollDown();
-        })
-        .catch(function () {});
-    };
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var value = textarea.value.trim();
-      if (!value) return;
-      button.disabled = true;
-      postForm(form.action, new FormData(form))
-        .then(function (data) {
-          textarea.value = "";
-          textarea.style.blockSize = "";
-          addMessage(data.message);
-          scrollDown();
-        })
-        .catch(function (error) { alert(error.message); })
-        .then(function () { button.disabled = false; textarea.focus(); });
-    });
-
-    // Enter sends, Shift+Enter makes a new line
-    textarea.addEventListener("keydown", function (event) {
-      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-        event.preventDefault();
-        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
-      }
-    });
-    // Grow with the text, up to a limit
-    textarea.addEventListener("input", function () {
-      textarea.style.blockSize = "auto";
-      textarea.style.blockSize = Math.min(textarea.scrollHeight, 160) + "px";
-    });
-
-    scrollDown();
-    setInterval(poll, 3000);
   }
 
   // ---------------------------------------------------------------------------
