@@ -3,7 +3,7 @@
 {% block title %}{{ a.title }}{% endblock %}
 
 {% block content %}
-  <nav class="inline small"><a href="{% url 'announcements:list' %}">الإعلانات</a><span class="muted">/ {{ a.title }}</span></nav>
+  <nav class="crumbs" aria-label="مسار الصفحة"><a href="{% url 'announcements:list' %}">الإعلانات</a><span aria-current="page">{{ a.title }}</span></nav>
 
   <div class="row">
     <article class="card grow">

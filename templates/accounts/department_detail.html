@@ -3,7 +3,7 @@
 {% block title %}قسم {{ department.name }}{% endblock %}
 
 {% block content %}
-  <nav class="inline small"><a href="{% url 'accounts:departments' %}">الأقسام</a><span class="muted">/ {{ department.name }}</span></nav>
+  <nav class="crumbs" aria-label="مسار الصفحة"><a href="{% url 'accounts:departments' %}">الأقسام</a><span aria-current="page">{{ department.name }}</span></nav>
 
   <header class="page-head">
     <div>

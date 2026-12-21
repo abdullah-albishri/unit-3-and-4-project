@@ -127,6 +127,17 @@
     </main>
   {% endif %}
 
+  {% if me %}
+    {# "New request" opens here. Links to the new request page fill it (app.js) #}
+    <dialog class="modal" id="request-modal" aria-labelledby="request-modal-title" data-url="{% url 'workflow:new_request' %}">
+      <div class="modal-head">
+        <h2 id="request-modal-title" class="sr-only">{% trans "طلب جديد" %}</h2>
+        <button type="button" class="btn ghost icon sm" data-modal-close aria-label="{% trans 'إغلاق' %}">×</button>
+      </div>
+      <div class="modal-body" data-modal-body></div>
+    </dialog>
+  {% endif %}
+
   <script src="{% versioned_static 'js/app.js' %}"{% if me %} data-badges-url="{% url 'notifications:count' %}"{% endif %}></script>
   {% block scripts %}{% endblock %}
 </body>

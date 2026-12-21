@@ -276,3 +276,119 @@
     });
   });
 })();
+
+// =============================================================================
+// "New request" window. Links to the new request page open it instead of
+// leaving the current page; its forms are sent with fetch and stay inside it.
+// The server side is in workflow/modal.py. Without JavaScript the links open pages.
+// =============================================================================
+
+(function () {
+  "use strict";
+
+  var dialog = document.getElementById("request-modal");
+  if (!dialog || typeof dialog.showModal !== "function") return;
+  var body = dialog.querySelector("[data-modal-body]");
+  var root = new URL(dialog.dataset.url, window.location.origin).pathname;
+  var current = "";
+  var opener = null;
+
+  function inWindow(href) {
+    var url = new URL(href, window.location.href);
+    return url.origin === window.location.origin && url.pathname.indexOf(root) === 0 && url.pathname.indexOf(root + "smart") !== 0;
+  }
+
+  // The leave form: the end date may not be before the start date
+  function setUpDates(scope) {
+    var start = scope.querySelector("#id_start_date");
+    var end = scope.querySelector("#id_end_date");
+    if (!start || !end) return;
+    var sync = function () {
+      var minimum = start.value || start.min;
+      end.min = minimum;
+      end.setCustomValidity(end.value && end.value < minimum ? "تاريخ النهاية يجب ألا يسبق تاريخ البداية." : "");
+    };
+    ["input", "change"].forEach(function (type) { start.addEventListener(type, sync); });
+    end.addEventListener("input", sync);
+    sync();
+  }
+  setUpDates(document);
+
+  function show(html) {
+    body.innerHTML = html;
+    body.scrollTop = 0;
+    setUpDates(body);
+    var title = body.querySelector("h1");
+    if (title) {
+      title.id = "request-modal-heading";
+      dialog.setAttribute("aria-labelledby", title.id);
+    }
+    // Errors first, otherwise the first field
+    var target = body.querySelector(".has-error :is(input, select, textarea), .msg.error, form :is(input, select, textarea)") || title;
+    if (target) {
+      if (!target.matches("input, select, textarea")) target.tabIndex = -1;
+      target.focus();
+    }
+  }
+
+  function load(url, options) {
+    current = url;
+    body.classList.add("is-loading");
+    options = options || {};
+    options.headers = { "X-Modal": "1", "X-Requested-With": "fetch" };
+    options.credentials = "same-origin";
+    return fetch(url, options)
+      .then(function (response) {
+        var type = response.headers.get("Content-Type") || "";
+        if (type.indexOf("application/json") === 0) {
+          return response.json().then(function (data) {
+            if (data.redirect) window.location.assign(data.redirect);
+          });
+        }
+        if (!response.ok && response.status !== 400) throw new Error();
+        return response.text().then(show);
+      })
+      .catch(function () {
+        show('<p class="msg error" role="alert">ما قدرنا نفتح الصفحة. تأكد من الاتصال وحاول مرة ثانية.</p>');
+      })
+      .then(function () { body.classList.remove("is-loading"); });
+  }
+
+  function open(url) {
+    opener = document.activeElement;
+    body.innerHTML = '<p class="modal-loading">جاري التحميل…</p>';
+    if (!dialog.open) dialog.showModal();
+    load(url);
+  }
+
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest("a[href]");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (link.target || !inWindow(link.href)) return;
+    event.preventDefault();
+    if (dialog.open) load(link.href);
+    else open(link.href);
+  });
+
+  body.addEventListener("submit", function (event) {
+    var form = event.target;
+    if ((form.method || "get").toLowerCase() !== "post") return;
+    event.preventDefault();
+    var action = new URL(form.getAttribute("action") || current, current || window.location.href).href;
+    var buttons = form.querySelectorAll("[type=submit]");
+    buttons.forEach(function (button) { button.disabled = true; });
+    load(action, { method: "POST", body: new FormData(form, event.submitter) }).then(function () {
+      buttons.forEach(function (button) { button.disabled = false; });
+    });
+  });
+
+  dialog.querySelector("[data-modal-close]").addEventListener("click", function () { dialog.close(); });
+  // A click on the dark area around the window closes it
+  dialog.addEventListener("click", function (event) {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", function () {
+    body.innerHTML = "";
+    if (opener && opener.focus) opener.focus();
+  });
+})();

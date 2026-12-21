@@ -1,2 +1,2 @@
-{% extends "base.html" %}{% block title %}طلب شهادة{% endblock %}{% block content %}
+{% extends base_template|default:"base.html" %}{% block title %}طلب شهادة{% endblock %}{% block content %}
 <section class="narrow card"><h1>طلب شهادة</h1><form method="post" class="form">{% csrf_token %}{% include "partials/form_errors.html" %}{% for field in form %}{% include "partials/field.html" with field=field %}{% endfor %}<div class="inline"><button class="btn" type="submit">إرسال الطلب</button><a class="btn secondary" href="{% url 'workflow:new_request' %}">إلغاء</a></div></form></section>{% endblock %}

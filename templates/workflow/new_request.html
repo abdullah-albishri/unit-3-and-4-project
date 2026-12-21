@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends base_template|default:"base.html" %}{% load i18n %}
 {% block title %}{% trans "طلب جديد" %}{% endblock %}
 {% block content %}
 <header class="page-head">

@@ -3,7 +3,7 @@
 {% block title %}{{ person.display_name }}{% endblock %}
 
 {% block content %}
-  <nav class="inline small"><a href="{% url 'accounts:team' %}">الفريق</a><span class="muted">/ {{ person.display_name }}</span></nav>
+  <nav class="crumbs" aria-label="مسار الصفحة"><a href="{% url 'accounts:team' %}">الفريق</a><span aria-current="page">{{ person.display_name }}</span></nav>
 
   <section class="card profile-card">
     {# ---------- Photo, name and links ---------- #}
