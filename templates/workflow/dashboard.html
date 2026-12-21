@@ -44,9 +44,9 @@
 
     <nav class="dashboard-shortcuts" aria-label="{% trans 'اختصارات إنشاء الطلبات' %}">
       <span class="shortcuts-label">{% trans "إنشاء سريع" %}</span>
-      <a href="{% url 'workflow:new_leave' %}"><span class="shortcut-icon leave-icon">إ</span>{% trans "طلب إجازة" %}</a>
-      <a href="{% url 'workflow:new_it' %}"><span class="shortcut-icon it-icon">ت</span>{% trans "بلاغ تقني" %}</a>
-      <a href="{% url 'workflow:new_certificate' %}"><span class="shortcut-icon certificate-icon">ش</span>{% trans "طلب شهادة" %}</a>
+      <a href="{% url 'workflow:new_leave' %}">{% trans "طلب إجازة" %}</a>
+      <a href="{% url 'workflow:new_it' %}">{% trans "بلاغ تقني" %}</a>
+      <a href="{% url 'workflow:new_certificate' %}">{% trans "طلب شهادة" %}</a>
     </nav>
 
     <div class="dashboard-workspace">

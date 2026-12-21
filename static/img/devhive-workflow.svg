@@ -3,8 +3,8 @@
   <desc id="desc">بطاقات مترابطة توضّح انتقال الطلبات والمهام بين أعضاء الفريق</desc>
   <defs>
     <linearGradient id="wash" x1="52" y1="28" x2="505" y2="393" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#E7EDFF"/>
-      <stop offset="1" stop-color="#F5F7FC"/>
+      <stop stop-color="#F8F5EF"/>
+      <stop offset="1" stop-color="#F8F5EF"/>
     </linearGradient>
     <filter id="softShadow" x="57" y="52" width="452" height="338" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
       <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
@@ -14,18 +14,18 @@
     </filter>
   </defs>
   <rect x="12" y="12" width="536" height="396" rx="34" fill="url(#wash)"/>
-  <circle cx="90" cy="86" r="28" fill="#D5E2FF"/>
+  <circle cx="90" cy="86" r="28" fill="#F2E8D4"/>
   <circle cx="472" cy="328" r="36" fill="#DFF2EA"/>
   <g filter="url(#softShadow)">
     <rect x="82" y="64" width="396" height="292" rx="24" fill="#FFFFFF"/>
-    <rect x="82.75" y="64.75" width="394.5" height="290.5" rx="23.25" stroke="#DDE5F1" stroke-width="1.5"/>
+    <rect x="82.75" y="64.75" width="394.5" height="290.5" rx="23.25" stroke="#E7E0D4" stroke-width="1.5"/>
     <text x="444" y="98" fill="#17233A" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="end">من الطلب إلى الإنجاز</text>
     <text x="444" y="118" fill="#7D8AA0" font-family="Arial,sans-serif" font-size="10" text-anchor="end">مسار واضح، وفريق يعرف خطوته الجاية</text>
-    <path d="M389 165H310M250 165H171" stroke="#C5D1E5" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
-    <path d="M315 159L307 165L315 171M176 159L168 165L176 171" stroke="#8EA1C0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="372" y="142" width="74" height="48" rx="13" fill="#EFF3FF" stroke="#DCE5FF"/>
-    <circle cx="427" cy="165" r="10" fill="#D9E3FF"/>
-    <path d="M423 165L426 168L431 162" stroke="#3154C8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M389 165H310M250 165H171" stroke="#D2C7B5" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+    <path d="M315 159L307 165L315 171M176 159L168 165L176 171" stroke="#8A7B61" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="372" y="142" width="74" height="48" rx="13" fill="#F8F5EF" stroke="#E7D2A3"/>
+    <circle cx="427" cy="165" r="10" fill="#F2E8D4"/>
+    <path d="M423 165L426 168L431 162" stroke="#19345C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="278" y="142" width="74" height="48" rx="13" fill="#F1F8F4" stroke="#DDEFE4"/>
     <circle cx="333" cy="165" r="10" fill="#D9F0E2"/>
     <path d="M329 165L332 168L337 162" stroke="#277A52" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -36,7 +36,7 @@
     <text x="315" y="222" fill="#17233A" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">مراجعة المدير</text>
     <text x="217" y="222" fill="#17233A" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">اعتماد الموارد</text>
     <rect x="112" y="249" width="336" height="70" rx="16" fill="#F7F9FD"/>
-    <circle cx="410" cy="284" r="17" fill="#E5EAFF"/>
+    <circle cx="410" cy="284" r="17" fill="#F2E8D4"/>
     <circle cx="410" cy="280" r="5" fill="#6976A8"/>
     <path d="M400 293C402 285 418 285 420 293" fill="#6976A8"/>
     <text x="381" y="278" fill="#17233A" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="end">إجازة سنوية</text>
