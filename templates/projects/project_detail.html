@@ -3,7 +3,7 @@
 {% block title %}{{ project.name }}{% endblock %}
 
 {% block content %}
-  <nav class="inline small"><a href="{% url 'projects:list' %}">المشاريع</a><span class="muted">/ {{ project.name }}</span></nav>
+  <nav class="crumbs" aria-label="مسار الصفحة"><a href="{% url 'projects:list' %}">المشاريع</a><span aria-current="page">{{ project.name }}</span></nav>
 
   <header class="page-head">
     <div class="stack tight">

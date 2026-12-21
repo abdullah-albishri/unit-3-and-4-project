@@ -5,6 +5,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
 
 from accounts.models import Company, Department, Employee
 from .models import Comment, LeaveDetails, Request
@@ -128,3 +129,40 @@ class WorkflowTests(TestCase):
         request = self.leave(owner=colleague)
         self.assertEqual(request.leave.team_overlaps().get(), approved.leave)
         self.assertEqual(request.steps()[0], ("المدير", "current"))
+
+
+class RequestModalTests(TestCase):
+    """The "new request" pages open inside a window (workflow/modal.py)."""
+
+    def setUp(self):
+        company = Company.objects.create(name="Modal")
+        self.user = get_user_model().objects.create_user(username="m@x.test", email="m@x.test", password="Pass@12345")
+        Employee.objects.create(user=self.user, company=company)
+        self.client.force_login(self.user)
+
+    def test_window_gets_the_form_without_the_site_frame(self):
+        for name in ["new_request", "new_leave", "new_it", "new_certificate", "new_review", "new_resignation", "new_training"]:
+            window = self.client.get(reverse(f"workflow:{name}"), HTTP_X_MODAL="1")
+            page = self.client.get(reverse(f"workflow:{name}"))
+            self.assertEqual((window.status_code, page.status_code), (200, 200), name)
+            self.assertNotContains(window, 'class="sidenav"')
+            self.assertNotContains(window, "<html")
+            self.assertContains(page, 'class="sidenav"')
+            self.assertContains(page, 'id="request-modal"')
+
+    def test_errors_stay_in_the_window_and_success_opens_the_request(self):
+        url = reverse("workflow:new_certificate")
+        invalid = self.client.post(url, {"kind": "nope"}, HTTP_X_MODAL="1")
+        self.assertEqual(invalid.status_code, 200)
+        self.assertContains(invalid, "has-error")
+        self.assertFalse(Request.objects.exists())
+
+        sent = self.client.post(url, {"kind": "شهادة خبرة", "addressed_to": "x"}, HTTP_X_MODAL="1")
+        request = Request.objects.get()
+        self.assertEqual(sent.json(), {"redirect": request.get_absolute_url()})
+        # The success message waits for the request page
+        self.assertContains(self.client.get(request.get_absolute_url()), "أُرسل طلب الشهادة")
+
+        # Without the window, the normal redirect
+        self.assertRedirects(self.client.post(url, {"kind": "شهادة خبرة", "addressed_to": "y"}),
+                             Request.objects.latest("pk").get_absolute_url())

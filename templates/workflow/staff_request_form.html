@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends base_template|default:"base.html" %}{% load i18n %}
 {% block title %}{{ request_title }}{% endblock %}
 {% block content %}
 <div class="narrow">

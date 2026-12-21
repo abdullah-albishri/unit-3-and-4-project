@@ -70,6 +70,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # The "new request" window: see workflow/modal.py
+    "workflow.modal.ModalRedirectMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -98,6 +100,7 @@ TEMPLATES = [
                 "accounts.context_processors.current_employee",
                 # Unread counts for the bell and the side menu
                 "notifications.context_processors.badges",
+                "workflow.modal.modal_template",
             ],
         },
     },
