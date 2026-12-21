@@ -259,7 +259,7 @@ def perform_action(request, pk):
         try:
             req.perform(action, request.user, form.cleaned_data["note"], form.cleaned_data.get("file"))
             notify_about.request_moved(req, request.user, form.cleaned_data["note"])
-            messages.success(request, f"تم: {req.ACTION_LABELS.get(action, action)}. الحالة الحين: {req.get_status_display()}")
+            messages.success(request, f"تم: {req._action_label(action)}. الحالة الحين: {req.get_status_display()}")
         except ValidationError as error:
             for message in error.messages:
                 messages.error(request, message)

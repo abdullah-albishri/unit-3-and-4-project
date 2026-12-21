@@ -1,6 +1,7 @@
 """Exercise permissions, workflow rules, and transactional rollback."""
 
 from datetime import date
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -8,6 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import Company, Department, Employee
+from .ai import summarize
 from .models import Comment, LeaveDetails, Request
 
 
@@ -60,6 +62,18 @@ class WorkflowTests(TestCase):
         request = self.leave(leave_type="sick")
         request.perform("approve", self.manager)
         request.perform("hr_approve", self.hr)
+        self.assertEqual(Employee.objects.get(user=self.staff).leave_balance, 21)
+
+    def test_hr_approves_requests_without_leave_details(self):
+        for type_ in ("review", "resignation", "training"):
+            with self.subTest(type=type_):
+                request = Request.objects.create(company=self.company, created_by=self.staff, type=type_, title=type_)
+                request.perform("approve", self.manager)
+                self.client.force_login(self.hr)
+                response = self.client.post(reverse("workflow:perform_action", args=[request.pk]), {"action": "hr_approve"}, follow=True)
+                request.refresh_from_db()
+                self.assertEqual(request.status, "approved")
+                self.assertNotContains(response, "تم: اعتماد الإجازة")
         self.assertEqual(Employee.objects.get(user=self.staff).leave_balance, 21)
 
     def test_manager_own_leave_bypasses_manager(self):
@@ -129,6 +143,15 @@ class WorkflowTests(TestCase):
         request = self.leave(owner=colleague)
         self.assertEqual(request.leave.team_overlaps().get(), approved.leave)
         self.assertEqual(request.steps()[0], ("المدير", "current"))
+
+
+class SummaryTests(TestCase):
+    @patch("workflow.ai._ask_claude")
+    def test_prompt_asks_for_the_json_we_read(self, ask):
+        ask.return_value = '{"points": ["a", "b", "c"]}'
+        result = summarize(["Sara: hello"], None)
+        self.assertIn("points", ask.call_args.args[0])
+        self.assertEqual(result, {"points": ["a", "b", "المطلوب منك: c"], "used_ai": True})
 
 
 class RequestModalTests(TestCase):
