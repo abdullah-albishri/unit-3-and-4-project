@@ -48,8 +48,10 @@ def mark_all_read(request):
 def unread_count(request):
     """Polled by app.js to keep the bell and menu badges fresh without reloading."""
     from chat.models import unread_conversations_count
+    from workflow.views import incoming_count
 
     return JsonResponse({
         "notifications": request.user.notifications.filter(is_read=False).count(),
         "chat": unread_conversations_count(request.user),
+        "incoming": incoming_count(request.user),
     })

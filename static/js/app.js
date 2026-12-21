@@ -97,7 +97,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Bell and chat badges: refresh every 30 seconds
+  // Bell and side menu badges: refresh every 10 seconds
   // ---------------------------------------------------------------------------
 
   var script = document.querySelector("script[data-badges-url]");
@@ -117,10 +117,11 @@
           if (!data) return;
           setBadge("notifications", data.notifications);
           setBadge("chat", data.chat);
+          setBadge("incoming", data.incoming);
         })
         .catch(function () {});
     };
-    setInterval(refresh, 30000);
+    setInterval(refresh, 10000);
     document.addEventListener("visibilitychange", refresh);
   }
 

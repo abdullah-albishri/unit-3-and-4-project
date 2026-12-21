@@ -90,12 +90,12 @@
         <a href="{% url 'workflow:new_request' %}"{% if ns == "workflow" and page == "new_request" %} class="active" aria-current="page"{% endif %}>{% trans "طلب جديد" %}</a>
         <a href="{% url 'workflow:my_requests' %}"{% if ns == "workflow" and page == "my_requests" %} class="active" aria-current="page"{% endif %}>{% trans "طلباتي" %}</a>
         {% if me.role != "staff" %}
-          <a href="{% url 'workflow:inbox' %}"{% if ns == "workflow" and page == "inbox" %} class="active" aria-current="page"{% endif %}>{% trans "الطلبات الواردة" %}</a>
+          <a href="{% url 'workflow:inbox' %}"{% if ns == "workflow" and page == "inbox" %} class="active" aria-current="page"{% endif %}>{% trans "الطلبات الواردة" %} <span class="count" data-badge="incoming"{% if not incoming_requests %} hidden{% endif %}>{{ incoming_requests }}</span></a>
         {% endif %}
         <span class="nav-sep" aria-hidden="true"></span>
         <a href="{% url 'chat:list' %}"{% if ns == "chat" %} class="active" aria-current="page"{% endif %}>{% trans "المحادثات" %} <span class="count" data-badge="chat"{% if not unread_chats %} hidden{% endif %}>{{ unread_chats }}</span></a>
         <a href="{% url 'announcements:list' %}"{% if ns == "announcements" %} class="active" aria-current="page"{% endif %}>{% trans "الإعلانات" %}{% if unread_announcements %} <span class="count">{{ unread_announcements }}</span>{% endif %}</a>
-        <a href="{% url 'notifications:list' %}"{% if ns == "notifications" %} class="active" aria-current="page"{% endif %}>{% trans "التنبيهات" %}</a>
+        <a href="{% url 'notifications:list' %}"{% if ns == "notifications" %} class="active" aria-current="page"{% endif %}>{% trans "التنبيهات" %} <span class="count" data-badge="notifications"{% if not unread_notifications %} hidden{% endif %}>{{ unread_notifications }}</span></a>
         <span class="nav-sep" aria-hidden="true"></span>
         <a href="{% url 'accounts:team' %}"{% if ns == "accounts" and page == "team" %} class="active" aria-current="page"{% endif %}>{% trans "الفريق" %}</a>
         <a href="{% url 'accounts:departments' %}"{% if ns == "accounts" and page in "departments department_detail department_create department_edit" %} class="active" aria-current="page"{% endif %}>{% trans "الأقسام" %}</a>

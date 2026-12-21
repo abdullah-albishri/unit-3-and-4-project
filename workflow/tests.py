@@ -76,6 +76,35 @@ class WorkflowTests(TestCase):
                 self.assertNotContains(response, "تم: اعتماد الإجازة")
         self.assertEqual(Employee.objects.get(user=self.staff).leave_balance, 21)
 
+    def test_owner_sees_one_delete_button_and_manager_keeps_actions(self):
+        leave = self.leave()
+        delete_url = reverse("workflow:delete_request", args=[leave.pk])
+        self.client.force_login(self.manager)
+        self.assertContains(self.client.get(leave.get_absolute_url()), "إجراءاتك")
+
+        self.client.force_login(self.staff)
+        page = self.client.get(leave.get_absolute_url())
+        self.assertContains(page, delete_url, count=1)
+        self.assertNotContains(page, "إلغاء الطلب")
+        self.assertNotContains(page, "إجراءاتك")
+        self.client.post(delete_url)
+        self.assertFalse(Request.objects.filter(pk=leave.pk).exists())
+
+    def test_menu_badges_for_waiting_requests_and_notifications(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse("workflow:new_leave"), {"leave_type": "annual", "start_date": "2030-01-01", "end_date": "2030-01-02"})
+        badge = '<span class="count" data-badge="%s">1</span>'
+        self.assertNotContains(self.client.get(reverse("workflow:dashboard")), 'data-badge="incoming"')
+
+        self.client.force_login(self.manager)
+        page = self.client.get(reverse("workflow:dashboard"))
+        self.assertContains(page, badge % "incoming", html=True)
+        self.assertContains(page, badge % "notifications", html=True)
+        self.assertEqual(self.client.get(reverse("notifications:count")).json(), {"notifications": 1, "chat": 0, "incoming": 1})
+
+        Request.objects.get().perform("approve", self.manager)
+        self.assertEqual(self.client.get(reverse("notifications:count")).json()["incoming"], 0)
+
     def test_manager_own_leave_bypasses_manager(self):
         request = self.leave(owner=self.manager)
         self.assertEqual(request.status, "pending_hr")
