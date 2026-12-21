@@ -210,7 +210,8 @@ class Request(models.Model):
                 raise ValidationError("يجب كتابة سبب أو ملاحظة لهذا الإجراء.")
             if action == "issue" and not file:
                 raise ValidationError("يجب إرفاق ملف الشهادة.")
-            if action == "hr_approve":
+            # Reviews, resignations and training have no leave details or balance.
+            if action == "hr_approve" and current.type == self.Type.LEAVE:
                 # Serialize approvals for the same employee, including different requests.
                 employee = Employee.objects.select_for_update().get(user_id=current.created_by_id)
                 try:

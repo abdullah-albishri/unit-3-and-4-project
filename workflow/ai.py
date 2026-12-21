@@ -67,7 +67,7 @@ def classify_request(text):
 
 def summarize(messages, for_user):
     visible = [str(message) for message in messages][-30:]
-    prompt = "لخص المحادثة بثلاث نقاط عربية قصيرة. اجعل النقطة الأخيرة تبدأ بـ المطلوب منك:. لا تذكر معلومات غير موجودة."
+    prompt = "لخص المحادثة بثلاث نقاط عربية قصيرة. اجعل النقطة الأخيرة تبدأ بـ المطلوب منك:. لا تذكر معلومات غير موجودة. أعد JSON فقط بمفتاح points، وقيمته قائمة من ثلاثة نصوص."
     result = _extract_json(_ask_claude(prompt, "\n".join(visible), 300))
     points = result.get("points") if result else None
     if not isinstance(points, list) or len(points) != 3 or not all(isinstance(item, str) for item in points):
