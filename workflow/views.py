@@ -41,6 +41,13 @@ def queue_for(user, queryset):
     return queryset.filter(queue)
 
 
+def incoming_count(user):
+    """Requests waiting for this user, for the side menu badge."""
+    if user.employee.role == Employee.Role.STAFF:
+        return 0
+    return queue_for(user, Request.objects.filter(company=user.employee.company)).count()
+
+
 def _ordered_queue(user, queryset):
     if user.has_perm("workflow.handle_it"):
         return queryset.annotate(priority_order=Case(
@@ -224,9 +231,11 @@ def new_training(request):
 def request_detail(request, pk):
     req = get_visible_request(request, pk)
     overlaps = req.leave.team_overlaps() if req.type == Request.Type.LEAVE and req.status == Request.Status.PENDING_MANAGER else None
+    # The owner already has "delete" next to "edit", so a second "cancel" button is not shown
+    actions = [item for item in req.available_actions(request.user) if item[0] != "cancel"]
     return render(request, "workflow/request_detail.html", {
         "req": req, "comments": req.comments.select_related("author").all(), "history": req.history.select_related("changed_by").all(),
-        "actions": req.available_actions(request.user), "comment_form": CommentForm(), "can_edit": req.can_edit(request.user),
+        "actions": actions, "comment_form": CommentForm(), "can_edit": req.can_edit(request.user),
         "team_overlaps": overlaps, "action_form": ActionForm(),
     })
 

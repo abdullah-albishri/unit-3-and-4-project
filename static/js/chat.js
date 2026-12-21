@@ -119,6 +119,8 @@
   }
 
   async function poll() {
+    // Fetching marks messages as read, so wait until the person is looking at the page
+    if (document.hidden) return;
     try {
       const url = new URL(box.dataset.pollUrl, window.location.origin);
       url.searchParams.set("after", String(lastId));
@@ -129,6 +131,7 @@
     } catch (_) { /* A later poll can recover from temporary network errors. */ }
   }
   window.setInterval(poll, 3000);
+  document.addEventListener("visibilitychange", poll);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
