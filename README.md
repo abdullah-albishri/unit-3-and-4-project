@@ -118,7 +118,7 @@ Page layouts for the main screens. Names and numbers in them are sample data.
 
 ## Deployment (Railway)
 
-Live: **https://YOUR-APP.up.railway.app** <!-- replace with the real link -->
+Live: **[https://devhive.up.railway.app](https://devhive.up.railway.app)**
 
 The app runs on [Railway](https://railway.app) with PostgreSQL. The `Procfile` runs, on every deploy:
 `migrate` → `collectstatic` → `ensure_superuser` → `gunicorn config.wsgi`.
