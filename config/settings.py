@@ -9,6 +9,8 @@ import os
 import sys
 from pathlib import Path
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 
@@ -27,18 +29,48 @@ load_dotenv(BASE_DIR / ".env")
 # Security
 # =============================================================================
 
-# The fallback key is only for local development; production must set SECRET_KEY.
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-dev-only-change-me")
 
-# .env values are strings, so compare the text instead of using bool()
-DEBUG = os.getenv("DEBUG", "True").lower() == "true"
 
-# "127.0.0.1,localhost" -> ["127.0.0.1", "localhost"]
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
-    if host.strip()
-]
+def env_list(name):
+    """A comma-separated env variable as a list: "a.com, b.com" -> ["a.com", "b.com"]."""
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# .env values are strings, so compare the text instead of using bool().
+# Safe by default: production is DEBUG=False unless DEBUG=True is set (local .env).
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "SECRET_KEY is not set. Add it to the environment variables "
+            "(or set DEBUG=True in .env for local development)."
+        )
+    # Only for local development
+    SECRET_KEY = "django-insecure-dev-only-change-me"
+
+# Railway sets this to the app's public domain, e.g. devhive.up.railway.app
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "")
+
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
+if RAILWAY_PUBLIC_DOMAIN:
+    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
+ALLOWED_HOSTS += ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS = list(dict.fromkeys(ALLOWED_HOSTS))  # drop duplicates, keep the order
+
+# Forms (POST) from these https origins are accepted; without it every form gets 403 behind HTTPS
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+if RAILWAY_PUBLIC_DOMAIN:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RAILWAY_PUBLIC_DOMAIN}")
+
+if not DEBUG:
+    # Railway's proxy talks HTTPS with the browser and tells Django through this header
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Off by default so Railway's internal HTTP health checks don't get redirected in a loop
+    SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "False").lower() == "true"
 
 
 # =============================================================================
@@ -65,6 +97,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the collected static files (CSS, JS, images) in production
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -111,12 +145,19 @@ TEMPLATES = [
 # Database
 # =============================================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Railway (PostgreSQL) gives DATABASE_URL; locally there is none, so SQLite is used
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600, conn_health_checks=True),
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 # =============================================================================
@@ -150,6 +191,21 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # Where collectstatic gathers everything for production
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Production: WhiteNoise serves compressed files with a content hash in their names.
+# Local development and tests keep Django's plain storage (no collectstatic needed).
+USE_MANIFEST_STATIC = not DEBUG and "test" not in sys.argv
+STORAGES = {
+    # Uploaded files (media) stay on the normal file system storage
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if USE_MANIFEST_STATIC
+            else "django.contrib.staticfiles.storage.StaticFilesStorage"
+        ),
+    },
+}
+
 
 # =============================================================================
 # Media (files uploaded by users)
@@ -157,7 +213,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Uploads (e.g. certificates) are PRIVATE. They are NOT routed in urls.py;
 # they are downloaded only through views that check the user has access.
-MEDIA_ROOT = BASE_DIR / "media"
+#
+# On Railway the disk is reset on every redeploy, so uploaded files are LOST
+# unless MEDIA_ROOT points to a Railway volume (e.g. MEDIA_ROOT=/data/media)
+# or the files are moved to cloud storage (django-storages).
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", BASE_DIR / "media"))
 
 
 # =============================================================================
@@ -209,7 +269,10 @@ else:
 EMAIL_TIMEOUT = 15
 
 # Links inside notification emails point here (no request is available to build them)
-SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
+SITE_URL = os.getenv(
+    "SITE_URL",
+    f"https://{RAILWAY_PUBLIC_DOMAIN}" if RAILWAY_PUBLIC_DOMAIN else "http://127.0.0.1:8000",
+)
 
 # Send notification emails in a background thread so pages don't wait for Gmail.
 # Tests send them right away so they can check django.core.mail.outbox.
@@ -221,3 +284,25 @@ EMAIL_ASYNC = "test" not in sys.argv
 # =============================================================================
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# =============================================================================
+# Logging: errors go to the console, so they show in Railway's Deploy Logs
+# =============================================================================
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simple": {"format": "{levelname} {asctime} {name}: {message}", "style": "{"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": os.getenv(
+            "DJANGO_LOG_LEVEL", "ERROR" if "test" in sys.argv else "WARNING"
+        ), "propagate": False},
+    },
+}

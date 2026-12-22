@@ -185,3 +185,46 @@ class ProfileFilesTests(TestCase):
         self.assertEqual(bad.status_code, 200)
         self.client.post(url, {"first_name": "Ali", "linkedin": "https://www.linkedin.com/in/ali"})
         self.assertContains(self.client.get(self.profile_url), "https://www.linkedin.com/in/ali")
+
+
+class DeploymentTests(TestCase):
+    """The Railway helpers: the admin account from env variables and the share card."""
+
+    env = {
+        "DJANGO_SUPERUSER_USERNAME": "admin",
+        "DJANGO_SUPERUSER_EMAIL": "admin@example.com",
+        "DJANGO_SUPERUSER_PASSWORD": "Secret-Pass-987",
+    }
+
+    def run_ensure_superuser(self):
+        from io import StringIO
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        with mock.patch.dict("os.environ", self.env):
+            call_command("ensure_superuser", stdout=out)
+        return out.getvalue()
+
+    def test_ensure_superuser_runs_twice_safely_and_admin_works(self):
+        from django.contrib.auth.models import User
+
+        first = self.run_ensure_superuser()
+        second = self.run_ensure_superuser()
+        self.assertIn("created", first)
+        self.assertIn("already exists", second)
+        self.assertNotIn(self.env["DJANGO_SUPERUSER_PASSWORD"], first + second)
+        self.assertEqual(User.objects.filter(username="admin", is_superuser=True).count(), 1)
+
+        # The superuser has no Employee/company, but the admin site still opens
+        self.assertTrue(self.client.login(username="admin", password=self.env["DJANGO_SUPERUSER_PASSWORD"]))
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/accounts/company/").status_code, 200)
+
+    def test_pages_have_share_card_and_favicon(self):
+        response = self.client.get(reverse("accounts:landing"))
+        self.assertContains(response, 'property="og:image" content="http://testserver/static/img/og-image.png"')
+        self.assertContains(response, 'property="og:url" content="http://testserver/"')
+        self.assertContains(response, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(response, "img/favicon.svg")

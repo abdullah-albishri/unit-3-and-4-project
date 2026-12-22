@@ -97,6 +97,17 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Side menu: start with the current page's link in view when the menu has to scroll
+  // ---------------------------------------------------------------------------
+
+  var menu = document.querySelector(".sidenav");
+  var current = menu && menu.querySelector("a.active");
+  if (current) {
+    var hiddenBelow = current.getBoundingClientRect().bottom - menu.getBoundingClientRect().bottom;
+    if (hiddenBelow > 0) menu.scrollTop += hiddenBelow + 12;
+  }
+
+  // ---------------------------------------------------------------------------
   // Bell and side menu badges: refresh every 10 seconds
   // ---------------------------------------------------------------------------
 

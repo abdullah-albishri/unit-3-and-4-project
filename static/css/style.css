@@ -226,6 +226,11 @@ img, video { block-size: auto; }
 .sidenav {
   position: sticky;
   inset-block-start: 96px; /* below the sticky top bar */
+  /* Taller than the screen: the menu scrolls by itself, not with the page */
+  max-block-size: calc(100dvh - 112px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -235,6 +240,8 @@ img, video { block-size: auto; }
   border-radius: var(--radius);
   background: var(--surface);
 }
+
+.sidenav > * { flex-shrink: 0; }
 
 .sidenav a {
   display: flex;
@@ -864,7 +871,7 @@ fieldset.field legend { margin-block-end: 6px; padding: 0; font-weight: 700; }
 /* 13. Tablets and phones: the menu becomes a scrollable strip above the content. */
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 16px 40px; }
-  .sidenav { position: relative; inset-block-start: auto; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; }
+  .sidenav { position: relative; inset-block-start: auto; max-block-size: none; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; }
   .sidenav a { flex: 0 0 auto; min-block-size: 38px; padding: 7px 12px; white-space: nowrap; }
   .nav-sep { display: none; }
   .public-nav { display: none; }

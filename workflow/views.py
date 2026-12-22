@@ -170,7 +170,9 @@ def new_leave(request):
 
 @employee_required
 def new_it(request):
-    form = ITRequestForm(request.POST or None, request.FILES or None)
+    # The form also runs Request.clean(), which needs to know who the request belongs to
+    owner = Request(company=company_of(request), created_by=request.user, type=Request.Type.IT)
+    form = ITRequestForm(request.POST or None, request.FILES or None, instance=owner)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         req = create_request(request.user, Request.Type.IT, data["title"], data["description"], data["priority"], data.get("attachment"))

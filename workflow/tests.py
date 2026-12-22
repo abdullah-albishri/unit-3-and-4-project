@@ -105,6 +105,28 @@ class WorkflowTests(TestCase):
         Request.objects.get().perform("approve", self.manager)
         self.assertEqual(self.client.get(reverse("notifications:count")).json()["incoming"], 0)
 
+    def test_every_request_form_can_be_sent_from_the_site(self):
+        self.client.force_login(self.staff)
+        forms = {
+            "leave": {"leave_type": "annual", "start_date": "2030-01-01", "end_date": "2030-01-02"},
+            "it": {"title": "Office", "description": "Excel", "priority": "high"},
+            "certificate": {"kind": "شهادة خبرة", "addressed_to": "x"},
+            "review": {"month": "2030-01", "achievements": "a", "challenges": "", "goals": "g"},
+            "resignation": {"last_day": "2030-01-01", "reason": "r", "handover": ""},
+            "training": {"course": "c", "provider": "", "preferred_date": "", "goal": "g"},
+        }
+        for type_, data in forms.items():
+            with self.subTest(type=type_):
+                response = self.client.post(reverse(f"workflow:new_{type_}"), data)
+                self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+                self.assertTrue(Request.objects.filter(type=type_, created_by=self.staff, company=self.company).exists())
+
+        ticket = Request.objects.get(type="it")
+        self.assertEqual((ticket.title, ticket.priority), ("Office", "high"))
+        self.client.post(reverse("workflow:edit_request", args=[ticket.pk]), {"title": "Excel", "description": "", "priority": "low"})
+        ticket.refresh_from_db()
+        self.assertEqual((ticket.title, ticket.priority), ("Excel", "low"))
+
     def test_manager_own_leave_bypasses_manager(self):
         request = self.leave(owner=self.manager)
         self.assertEqual(request.status, "pending_hr")

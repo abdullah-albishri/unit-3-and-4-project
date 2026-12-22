@@ -114,3 +114,19 @@ Page layouts for the main screens. Names and numbers in them are sample data.
 | <img src="docs/wireframes/chat.jpg" alt="Wireframe of the chat page" /> | <img src="docs/wireframes/announcements.jpg" alt="Wireframe of the announcements page" /> |
 | **Notifications** | **Subscription** |
 | <img src="docs/wireframes/notifications.jpg" alt="Wireframe of the notifications page" /> | <img src="docs/wireframes/billing.jpg" alt="Wireframe of the subscription page" /> |
+
+
+## Deployment (Railway)
+
+Live: **https://YOUR-APP.up.railway.app** <!-- replace with the real link -->
+
+The app runs on [Railway](https://railway.app) with PostgreSQL. The `Procfile` runs, on every deploy:
+`migrate` → `collectstatic` → `ensure_superuser` → `gunicorn config.wsgi`.
+
+1. New Project → Deploy from GitHub repo, then add a **PostgreSQL** database to the same project.
+2. In the web service **Variables**, set `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `SECRET_KEY`, `DEBUG=False`,
+   `DJANGO_SUPERUSER_USERNAME` / `EMAIL` / `PASSWORD`, and the optional keys from `.env.example`.
+3. Settings → Networking → **Generate Domain**. The domain is trusted automatically (`RAILWAY_PUBLIC_DOMAIN`).
+4. Demo data (optional, safe to run twice): `python manage.py seed_demo`.
+
+Static files are served by WhiteNoise. Uploaded files need a Railway volume (`MEDIA_ROOT`), or they are lost on redeploy.

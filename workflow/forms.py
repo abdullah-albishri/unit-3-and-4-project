@@ -80,7 +80,7 @@ class ITRequestForm(forms.ModelForm):
     title = forms.CharField(label="وش المشكلة باختصار؟", max_length=150)
     description = forms.CharField(label="التفاصيل", required=False, widget=forms.Textarea)
     priority = forms.ChoiceField(label="الأولوية", choices=Request.Priority.choices)
-    attachment = forms.FileField(label="صورة أو ملف (اختياري)", required=False)
+    attachment = forms.FileField(label="صورة أو ملف", required=False)
 
     class Meta:
         model = Request

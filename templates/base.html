@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}devHive{% endblock %} · devHive</title>
 
+  {# Description and share card (WhatsApp, Discord, X...) #}
+  <meta name="description" content="devHive منصة داخلية تجمع موظفي الشركة ومدراءها والموارد البشرية والدعم التقني في مكان واحد: المهام والطلبات والمحادثات.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="devHive">
+  <meta property="og:title" content="devHive — شغل شركتك كله في مكان واحد">
+  <meta property="og:description" content="منصة داخلية للمهام والطلبات والمحادثات بين الموظفين والمدراء والموارد البشرية والدعم التقني.">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  <meta property="og:image" content="{% absolute_static 'img/og-image.png' %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ar_SA">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+
   {# Apply the saved theme before the page paints, so there is no light flash in dark mode #}
   <script>
     try {
